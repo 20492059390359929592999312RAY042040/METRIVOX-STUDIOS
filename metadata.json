@@ -1,0 +1,6 @@
+{
+  "name": "Metrivox Studios",
+  "description": "Official website of Metrivox Studios, an independent American creative studio building software, tools, and digital experiences.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

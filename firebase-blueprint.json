@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "StudioSignal": {
+      "title": "StudioSignal",
+      "description": "Live public state of The Metrivox Signal including studio status, focus, music share, RGB preset selection, and section visibility toggles.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "Working on Metrivox",
+            "Spending time with family",
+            "Studying",
+            "Gaming",
+            "Listening to music",
+            "Taking a break",
+            "Sleeping",
+            "Offline"
+          ]
+        },
+        "workingOn": { "type": "string", "maxLength": 240 },
+        "message": { "type": "string", "maxLength": 500 },
+        "musicTitle": { "type": "string", "maxLength": 140 },
+        "musicArtist": { "type": "string", "maxLength": 140 },
+        "musicUrl": { "type": "string", "maxLength": 300 },
+        "musicPlatform": { "type": "string", "enum": ["manual", "spotify", "youtube"] },
+        "rgbPresetId": { "type": "string", "maxLength": 128 },
+        "signalVisible": { "type": "boolean" },
+        "hamsterVisible": { "type": "boolean" },
+        "mailboxEnabled": { "type": "boolean" },
+        "updatesVisible": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "status",
+        "workingOn",
+        "message",
+        "musicTitle",
+        "musicArtist",
+        "musicUrl",
+        "musicPlatform",
+        "rgbPresetId",
+        "signalVisible",
+        "hamsterVisible",
+        "mailboxEnabled",
+        "updatesVisible",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "StudioUpdate": {
+      "title": "StudioUpdate",
+      "description": "Published or draft studio updates displayed inside The Metrivox Signal and Journal.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 1500 },
+        "category": { "type": "string", "enum": ["Studio", "Project", "Signal", "Note"] },
+        "published": { "type": "boolean" },
+        "pinned": { "type": "boolean" },
+        "authorId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "published", "pinned", "authorId", "createdAt", "updatedAt"]
+    },
+    "MailboxMessage": {
+      "title": "MailboxMessage",
+      "description": "Private visitor mailbox submissions open 7 AM - 7 PM Central Time. Readable and moderated only by studio admins.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "maxLength": 60 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "status": { "type": "string", "enum": ["pending", "approved", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["displayName", "body", "status", "createdAt"]
+    },
+    "FeaturedMessage": {
+      "title": "FeaturedMessage",
+      "description": "Curated non-PII community messages explicitly approved and published by a studio admin.",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string", "maxLength": 60 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "adminNote": { "type": "string", "maxLength": 240 },
+        "featuredAt": { "type": "string", "format": "date-time" },
+        "featuredBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["displayName", "body", "adminNote", "featuredAt", "featuredBy"]
+    },
+    "HamsterState": {
+      "title": "HamsterState",
+      "description": "Shared community hamster state with non-deteriorating wellbeing, action cooldowns, counters, and unlocked habitat items.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "mood": { "type": "string", "enum": ["sleeping", "eating", "running", "exploring", "happy", "silly"] },
+        "customNote": { "type": "string", "maxLength": 200 },
+        "totalFeeds": { "type": "integer" },
+        "totalPets": { "type": "integer" },
+        "totalPlays": { "type": "integer" },
+        "totalInteractions": { "type": "integer" },
+        "unlockedDecorations": { "type": "array" },
+        "activeDecoration": { "type": "string", "maxLength": 60 },
+        "lastFedAt": { "type": "string", "format": "date-time" },
+        "lastPetAt": { "type": "string", "format": "date-time" },
+        "lastPlayedAt": { "type": "string", "format": "date-time" },
+        "lastActorLabel": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "mood",
+        "customNote",
+        "totalFeeds",
+        "totalPets",
+        "totalPlays",
+        "totalInteractions",
+        "unlockedDecorations",
+        "activeDecoration",
+        "lastFedAt",
+        "lastPetAt",
+        "lastPlayedAt",
+        "lastActorLabel",
+        "updatedAt"
+      ]
+    },
+    "HamsterJournalEntry": {
+      "title": "HamsterJournalEntry",
+      "description": "Curated journal entries and community milestones for the shared hamster.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "kind": { "type": "string", "enum": ["milestone", "note", "unlock", "naming"] },
+        "milestoneCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["title", "body", "kind", "milestoneCount", "createdAt", "authorId"]
+    },
+    "CommunityPoll": {
+      "title": "CommunityPoll",
+      "description": "Active community vote (including the hamster naming poll) using fixed integer slots for atomic increments.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 300 },
+        "kind": { "type": "string", "enum": ["hamster_name", "community"] },
+        "active": { "type": "boolean" },
+        "options": { "type": "array" },
+        "v0": { "type": "integer" },
+        "v1": { "type": "integer" },
+        "v2": { "type": "integer" },
+        "v3": { "type": "integer" },
+        "v4": { "type": "integer" },
+        "v5": { "type": "integer" },
+        "totalVotes": { "type": "integer" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "description",
+        "kind",
+        "active",
+        "options",
+        "v0",
+        "v1",
+        "v2",
+        "v3",
+        "v4",
+        "v5",
+        "totalVotes",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RgbPreset": {
+      "title": "RgbPreset",
+      "description": "Predefined studio lighting presets clearly labeled as pending hardware connection.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "hexPrimary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "hexSecondary": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+        "description": { "type": "string", "maxLength": 200 },
+        "brightness": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "hexPrimary", "hexSecondary", "description", "brightness", "createdAt", "updatedAt"]
+    },
+    "ArcadeScore": {
+      "title": "ArcadeScore",
+      "description": "Submitted high scores for the hidden Metrivox logo-shaped maze-chase arcade game.",
+      "type": "object",
+      "properties": {
+        "initials": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "score": { "type": "integer" },
+        "stage": { "type": "integer" },
+        "dotsCollected": { "type": "integer" },
+        "hamsterSeen": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initials", "score", "stage", "dotsCollected", "hamsterSeen", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed allowlist document marking a verified UID as a Metrivox Studios admin.",
+      "type": "object",
+      "properties": {
+        "note": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/studio_signal/{signalId}": {
+      "schema": { "$ref": "#/entities/StudioSignal" },
+      "description": "Singleton live studio signal document at /studio_signal/current."
+    },
+    "/studio_updates/{updateId}": {
+      "schema": { "$ref": "#/entities/StudioUpdate" },
+      "description": "Studio updates managed in the private Control Center."
+    },
+    "/mailbox_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/MailboxMessage" },
+      "description": "Private visitor mailbox inbox; public create only, admin read/moderate."
+    },
+    "/featured_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/FeaturedMessage" },
+      "description": "Publicly featured non-PII visitor messages published by admin."
+    },
+    "/hamster_state/{hamsterId}": {
+      "schema": { "$ref": "#/entities/HamsterState" },
+      "description": "Singleton shared community hamster document at /hamster_state/main."
+    },
+    "/hamster_journal/{entryId}": {
+      "schema": { "$ref": "#/entities/HamsterJournalEntry" },
+      "description": "Curated hamster journal and milestones."
+    },
+    "/polls/{pollId}": {
+      "schema": { "$ref": "#/entities/CommunityPoll" },
+      "description": "Community votes including hamster naming poll."
+    },
+    "/rgb_presets/{presetId}": {
+      "schema": { "$ref": "#/entities/RgbPreset" },
+      "description": "Studio RGB lighting presets (software-only until hardware linked)."
+    },
+    "/arcade_scores/{scoreId}": {
+      "schema": { "$ref": "#/entities/ArcadeScore" },
+      "description": "Leaderboard records for the hidden Metrivox arcade."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role allowlist documents."
+    }
+  }
+}

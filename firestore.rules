@@ -1,0 +1,397 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -------------------------------------------------------------------------
+    // Global safety net — deny everything not explicitly permitted below.
+    // -------------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Reusable zero-trust primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'laytonvarnell344@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidHex(val) {
+      return val is string && val.size() == 7 && val.matches('^#[0-9a-fA-F]{6}$');
+    }
+
+    function isValidOptionalUrl(val) {
+      return val is string && val.size() <= 300 && (
+        val == '' || val.matches('^https://[^\\s]+$')
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity validation blueprints
+    // -------------------------------------------------------------------------
+    function isValidSignal(data) {
+      return data.keys().hasAll([
+        'status', 'workingOn', 'message', 'musicTitle', 'musicArtist',
+        'musicUrl', 'musicPlatform', 'rgbPresetId',
+        'signalVisible', 'hamsterVisible', 'mailboxEnabled', 'updatesVisible',
+        'updatedAt', 'updatedBy'
+      ])
+      && data.keys().hasOnly([
+        'status', 'workingOn', 'message', 'musicTitle', 'musicArtist',
+        'musicUrl', 'musicPlatform', 'rgbPresetId',
+        'signalVisible', 'hamsterVisible', 'mailboxEnabled', 'updatesVisible',
+        'updatedAt', 'updatedBy'
+      ])
+      && data.status in [
+        'Working on Metrivox',
+        'Spending time with family',
+        'Studying',
+        'Gaming',
+        'Listening to music',
+        'Taking a break',
+        'Sleeping',
+        'Offline'
+      ]
+      && data.workingOn is string && data.workingOn.size() <= 240
+      && data.message is string && data.message.size() <= 500
+      && data.musicTitle is string && data.musicTitle.size() <= 140
+      && data.musicArtist is string && data.musicArtist.size() <= 140
+      && isValidOptionalUrl(data.musicUrl)
+      && data.musicPlatform in ['manual', 'spotify', 'youtube']
+      && data.rgbPresetId is string && data.rgbPresetId.size() <= 128
+      && data.signalVisible is bool
+      && data.hamsterVisible is bool
+      && data.mailboxEnabled is bool
+      && data.updatesVisible is bool
+      && data.updatedAt == request.time
+      && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    function isValidUpdate(data) {
+      return data.keys().hasAll([
+        'title', 'body', 'category', 'published', 'pinned',
+        'authorId', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'body', 'category', 'published', 'pinned',
+        'authorId', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 1500
+      && data.category in ['Studio', 'Project', 'Signal', 'Note']
+      && data.published is bool
+      && data.pinned is bool
+      && data.authorId is string && data.authorId.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidMailboxMessage(data) {
+      return data.keys().hasAll(['displayName', 'body', 'status', 'createdAt'])
+      && data.keys().hasOnly(['displayName', 'body', 'status', 'createdAt'])
+      && data.displayName is string && data.displayName.size() <= 60
+      && data.body is string && data.body.size() >= 2 && data.body.size() <= 600
+      && data.status in ['pending', 'approved', 'archived']
+      && data.createdAt is timestamp;
+    }
+
+    function isValidFeaturedMessage(data) {
+      return data.keys().hasAll(['displayName', 'body', 'adminNote', 'featuredAt', 'featuredBy'])
+      && data.keys().hasOnly(['displayName', 'body', 'adminNote', 'featuredAt', 'featuredBy'])
+      && data.displayName is string && data.displayName.size() <= 60
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+      && data.adminNote is string && data.adminNote.size() <= 240
+      && data.featuredAt is timestamp
+      && data.featuredBy is string && data.featuredBy.size() <= 128;
+    }
+
+    function isValidHamsterState(data) {
+      return data.keys().hasAll([
+        'name', 'mood', 'customNote',
+        'totalFeeds', 'totalPets', 'totalPlays', 'totalInteractions',
+        'unlockedDecorations', 'activeDecoration',
+        'lastFedAt', 'lastPetAt', 'lastPlayedAt',
+        'lastActorLabel', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'mood', 'customNote',
+        'totalFeeds', 'totalPets', 'totalPlays', 'totalInteractions',
+        'unlockedDecorations', 'activeDecoration',
+        'lastFedAt', 'lastPetAt', 'lastPlayedAt',
+        'lastActorLabel', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+      && data.mood in ['sleeping', 'eating', 'running', 'exploring', 'happy', 'silly']
+      && data.customNote is string && data.customNote.size() <= 200
+      && data.totalFeeds is int && data.totalFeeds >= 0 && data.totalFeeds <= 10000000
+      && data.totalPets is int && data.totalPets >= 0 && data.totalPets <= 10000000
+      && data.totalPlays is int && data.totalPlays >= 0 && data.totalPlays <= 10000000
+      && data.totalInteractions is int && data.totalInteractions >= 0 && data.totalInteractions <= 30000000
+      && data.unlockedDecorations is list && data.unlockedDecorations.size() <= 16
+      && (data.unlockedDecorations.size() == 0 || data.unlockedDecorations[0] is string)
+      && data.activeDecoration is string && data.activeDecoration.size() <= 60
+      && data.lastFedAt is timestamp
+      && data.lastPetAt is timestamp
+      && data.lastPlayedAt is timestamp
+      && data.lastActorLabel is string && data.lastActorLabel.size() <= 40
+      && data.updatedAt == request.time;
+    }
+
+    function isValidHamsterJournal(data) {
+      return data.keys().hasAll(['title', 'body', 'kind', 'milestoneCount', 'createdAt', 'authorId'])
+      && data.keys().hasOnly(['title', 'body', 'kind', 'milestoneCount', 'createdAt', 'authorId'])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+      && data.kind in ['milestone', 'note', 'unlock', 'naming']
+      && data.milestoneCount is int && data.milestoneCount >= 0 && data.milestoneCount <= 30000000
+      && data.createdAt is timestamp
+      && data.authorId is string && data.authorId.size() <= 128;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll([
+        'title', 'description', 'kind', 'active', 'options',
+        'v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'totalVotes',
+        'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'title', 'description', 'kind', 'active', 'options',
+        'v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'totalVotes',
+        'createdBy', 'createdAt', 'updatedAt'
+      ])
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.description is string && data.description.size() <= 300
+      && data.kind in ['hamster_name', 'community']
+      && data.active is bool
+      && data.options is list && data.options.size() >= 2 && data.options.size() <= 6
+      && data.options[0] is string
+      && data.v0 is int && data.v0 >= 0 && data.v0 <= 10000000
+      && data.v1 is int && data.v1 >= 0 && data.v1 <= 10000000
+      && data.v2 is int && data.v2 >= 0 && data.v2 <= 10000000
+      && data.v3 is int && data.v3 >= 0 && data.v3 <= 10000000
+      && data.v4 is int && data.v4 >= 0 && data.v4 <= 10000000
+      && data.v5 is int && data.v5 >= 0 && data.v5 <= 10000000
+      && data.totalVotes is int && data.totalVotes >= 0 && data.totalVotes <= 60000000
+      && data.createdBy is string && data.createdBy.size() <= 128
+      && data.createdAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidRgbPreset(data) {
+      return data.keys().hasAll([
+        'name', 'hexPrimary', 'hexSecondary', 'description',
+        'brightness', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'name', 'hexPrimary', 'hexSecondary', 'description',
+        'brightness', 'createdAt', 'updatedAt'
+      ])
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+      && isValidHex(data.hexPrimary)
+      && isValidHex(data.hexSecondary)
+      && data.description is string && data.description.size() <= 200
+      && data.brightness is int && data.brightness >= 0 && data.brightness <= 100
+      && data.createdAt is timestamp
+      && data.updatedAt == request.time;
+    }
+
+    function isValidArcadeScore(data) {
+      return data.keys().hasAll(['initials', 'score', 'stage', 'dotsCollected', 'hamsterSeen', 'createdAt'])
+      && data.keys().hasOnly(['initials', 'score', 'stage', 'dotsCollected', 'hamsterSeen', 'createdAt'])
+      && data.initials is string && data.initials.size() >= 1 && data.initials.size() <= 12
+      && data.score is int && data.score >= 0 && data.score <= 250000
+      && data.stage is int && data.stage >= 1 && data.stage <= 50
+      && data.dotsCollected is int && data.dotsCollected >= 0 && data.dotsCollected <= 10000
+      && data.hamsterSeen is bool
+      && data.createdAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Action helpers for shared community interactions
+    // -------------------------------------------------------------------------
+    function isHamsterFeedAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'mood', 'totalFeeds', 'totalInteractions', 'lastFedAt', 'lastActorLabel', 'updatedAt'
+      ])
+      && incoming().mood == 'eating'
+      && incoming().totalFeeds == existing().totalFeeds + 1
+      && incoming().totalInteractions == existing().totalInteractions + 1
+      && incoming().lastFedAt == request.time
+      && request.time >= existing().lastFedAt + duration.value(15, 's');
+    }
+
+    function isHamsterPetAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'mood', 'totalPets', 'totalInteractions', 'lastPetAt', 'lastActorLabel', 'updatedAt'
+      ])
+      && incoming().mood in ['happy', 'silly']
+      && incoming().totalPets == existing().totalPets + 1
+      && incoming().totalInteractions == existing().totalInteractions + 1
+      && incoming().lastPetAt == request.time
+      && request.time >= existing().lastPetAt + duration.value(10, 's');
+    }
+
+    function isHamsterPlayAction() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'mood', 'totalPlays', 'totalInteractions', 'lastPlayedAt', 'lastActorLabel', 'updatedAt'
+      ])
+      && incoming().mood in ['running', 'exploring', 'silly']
+      && incoming().totalPlays == existing().totalPlays + 1
+      && incoming().totalInteractions == existing().totalInteractions + 1
+      && incoming().lastPlayedAt == request.time
+      && request.time >= existing().lastPlayedAt + duration.value(15, 's');
+    }
+
+    function isSinglePollVote(field, idx) {
+      return existing().active == true
+      && existing().options.size() > idx
+      && incoming().diff(existing()).affectedKeys().hasOnly([field, 'totalVotes', 'updatedAt'])
+      && incoming()[field] == existing()[field] + 1
+      && incoming().totalVotes == existing().totalVotes + 1;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection rules
+    // -------------------------------------------------------------------------
+    match /studio_signal/{signalId} {
+      allow get: if isValidId(signalId);
+      allow list: if false;
+      allow create: if isValidId(signalId) && isAdmin() && isValidSignal(incoming())
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isValidId(signalId) && isAdmin() && isValidSignal(incoming())
+        && incoming().updatedBy == request.auth.uid;
+      allow delete: if isValidId(signalId) && isAdmin();
+    }
+
+    match /studio_updates/{updateId} {
+      allow get: if isValidId(updateId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(updateId) && isAdmin() && isValidUpdate(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(updateId) && isAdmin() && isValidUpdate(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(updateId) && isAdmin();
+    }
+
+    match /mailbox_messages/{msgId} {
+      // Split-collection PII isolation: public can only submit pending messages.
+      allow get: if isValidId(msgId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(msgId)
+        && isValidMailboxMessage(incoming())
+        && incoming().status == 'pending'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(msgId)
+        && isAdmin()
+        && isValidMailboxMessage(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().body == existing().body
+        && incoming().displayName == existing().displayName
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    match /featured_messages/{msgId} {
+      allow get: if isValidId(msgId);
+      allow list: if existing().displayName is string;
+      allow create: if isValidId(msgId) && isAdmin() && isValidFeaturedMessage(incoming())
+        && incoming().featuredBy == request.auth.uid
+        && incoming().featuredAt == request.time;
+      allow update: if isValidId(msgId) && isAdmin() && isValidFeaturedMessage(incoming())
+        && incoming().featuredBy == existing().featuredBy
+        && incoming().featuredAt == existing().featuredAt;
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    match /hamster_state/{hamsterId} {
+      allow get: if isValidId(hamsterId);
+      allow list: if false;
+      allow create: if isValidId(hamsterId) && isAdmin() && isValidHamsterState(incoming());
+      allow update: if isValidId(hamsterId) && isValidHamsterState(incoming()) && (
+        isAdmin() ||
+        isHamsterFeedAction() ||
+        isHamsterPetAction() ||
+        isHamsterPlayAction()
+      );
+      allow delete: if isValidId(hamsterId) && isAdmin();
+    }
+
+    match /hamster_journal/{entryId} {
+      allow get: if isValidId(entryId);
+      allow list: if existing().kind in ['milestone', 'note', 'unlock', 'naming'];
+      allow create: if isValidId(entryId) && isAdmin() && isValidHamsterJournal(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(entryId) && isAdmin() && isValidHamsterJournal(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    match /polls/{pollId} {
+      allow get: if isValidId(pollId);
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isValidId(pollId) && isAdmin() && isValidPoll(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(pollId) && isValidPoll(incoming()) && (
+        (isAdmin() && incoming().createdBy == existing().createdBy && incoming().createdAt == existing().createdAt) ||
+        isSinglePollVote('v0', 0) ||
+        isSinglePollVote('v1', 1) ||
+        isSinglePollVote('v2', 2) ||
+        isSinglePollVote('v3', 3) ||
+        isSinglePollVote('v4', 4) ||
+        isSinglePollVote('v5', 5)
+      );
+      allow delete: if isValidId(pollId) && isAdmin();
+    }
+
+    match /rgb_presets/{presetId} {
+      allow get: if isValidId(presetId);
+      allow list: if existing().name is string;
+      allow create: if isValidId(presetId) && isAdmin() && isValidRgbPreset(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(presetId) && isAdmin() && isValidRgbPreset(incoming())
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(presetId) && isAdmin();
+    }
+
+    match /arcade_scores/{scoreId} {
+      allow get: if isValidId(scoreId);
+      allow list: if existing().score >= 0;
+      allow create: if isValidId(scoreId) && isValidArcadeScore(incoming());
+      allow update: if false;
+      allow delete: if isValidId(scoreId) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if false;
+      allow write: if false;
+    }
+  }
+}
