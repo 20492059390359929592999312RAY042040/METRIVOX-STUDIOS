@@ -402,3 +402,101 @@ export function buildProjectSculpture(slug: ProjectId, accentHex: string): Sculp
     halo,
   };
 }
+
+export interface MysteryPlanetSpec {
+  id: string;
+  label: string;
+  position: [number, number, number];
+  radius: number;
+  ringTilt: number;
+}
+
+export const MYSTERY_PLANETS: MysteryPlanetSpec[] = [
+  { id: 'mystery-1', label: 'Sector I — ???', position: [5.9, 1.35, -3.2], radius: 0.62, ringTilt: 0.48 },
+  { id: 'mystery-2', label: 'Sector II — ???', position: [-6.1, -0.85, -2.6], radius: 0.72, ringTilt: -0.35 },
+  { id: 'mystery-3', label: 'Sector III — ???', position: [0.4, 2.25, -6.2], radius: 0.56, ringTilt: 0.62 },
+  { id: 'mystery-4', label: 'Sector IV — ???', position: [-4.8, 1.55, 4.9], radius: 0.64, ringTilt: -0.52 },
+  { id: 'mystery-5', label: 'Sector V — ???', position: [5.6, -1.25, 4.3], radius: 0.58, ringTilt: 0.3 },
+];
+
+function createQuestionSprite(): THREE.Sprite {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.font = 'bold 92px Anton, Impact, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(56, 189, 248, 0.55)';
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText('?', 64, 68);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.scale.set(0.88, 0.88, 1);
+  return sprite;
+}
+
+export function buildMysteryPlanet(spec: MysteryPlanetSpec): SculptureHandle {
+  const group = new THREE.Group();
+  const emissiveMaterials: THREE.MeshStandardMaterial[] = [];
+
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: 0x05070e,
+    emissive: 0x0b1636,
+    emissiveIntensity: 0.45,
+    metalness: 0.55,
+    roughness: 0.82,
+  });
+  emissiveMaterials.push(bodyMat);
+
+  const planet = new THREE.Mesh(new THREE.SphereGeometry(spec.radius, 28, 28), bodyMat);
+  group.add(planet);
+
+  // Subtle dark orbital rim ring
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: 0x1f2b4d,
+    emissive: 0x1e3a8a,
+    emissiveIntensity: 0.35,
+    metalness: 0.7,
+    roughness: 0.4,
+    transparent: true,
+    opacity: 0.72,
+  });
+  emissiveMaterials.push(ringMat);
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(spec.radius * 1.48, 0.025, 10, 48),
+    ringMat,
+  );
+  ring.rotation.x = Math.PI * 0.42;
+  ring.rotation.y = spec.ringTilt;
+  group.add(ring);
+
+  // Crisp always-facing '?' sprite inside/slightly above planet silhouette
+  const qSprite = createQuestionSprite();
+  qSprite.position.set(0, 0, 0);
+  qSprite.renderOrder = 10;
+  group.add(qSprite);
+
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(spec.radius * 1.6, 12, 12),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitMesh.userData.mysteryId = spec.id;
+  hitMesh.layers.set(1);
+  group.add(hitMesh);
+
+  return {
+    group,
+    hitMesh,
+    emissiveMaterials,
+    spinTarget: planet,
+    halo: ring,
+  };
+}
+

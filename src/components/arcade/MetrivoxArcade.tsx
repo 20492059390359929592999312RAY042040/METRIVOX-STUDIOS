@@ -42,7 +42,7 @@ interface EnemyEntity {
 
 class ArcadeSynth {
   private ctx: AudioContext | null = null;
-  public enabled = true;
+  public enabled = false;
 
   private ensure() {
     if (!this.enabled) return null;

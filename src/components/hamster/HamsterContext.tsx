@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -31,6 +32,40 @@ import {
 const COOLDOWN_FEED_MS = 16000;
 const COOLDOWN_PET_MS = 11000;
 const COOLDOWN_PLAY_MS = 16000;
+const STATS_STORAGE_KEY = 'mvx_hammy_cage_stats_v1';
+
+export type HammyActivity =
+  | 'idle'
+  | 'walking'
+  | 'eating'
+  | 'drinking'
+  | 'wheel'
+  | 'chasing'
+  | 'sleeping'
+  | 'petted'
+  | 'waving';
+
+export type EscapeMode = 'bottom-run' | 'left-corner';
+
+interface LocalCageStats {
+  foodLevel: number;
+  waterLevel: number;
+  energyLevel: number;
+  wheelLaps: number;
+  seedsDropped: number;
+  caughtCount: number;
+  happiness: number;
+}
+
+const DEFAULT_LOCAL_STATS: LocalCageStats = {
+  foodLevel: 72,
+  waterLevel: 80,
+  energyLevel: 88,
+  wheelLaps: 14,
+  seedsDropped: 0,
+  caughtCount: 0,
+  happiness: 94,
+};
 
 interface HamsterContextValue {
   hamster: HamsterStateDoc;
@@ -40,16 +75,26 @@ interface HamsterContextValue {
   actionFeedback: string | null;
   busyAction: string | null;
   cooldownLeft: { feed: number; pet: number; play: number };
+  cageStats: LocalCageStats;
+  activity: HammyActivity;
+  setActivity: (a: HammyActivity) => void;
+  escaped: boolean;
+  escapeMode: EscapeMode;
+  justCaught: boolean;
+  triggerEscape: () => void;
+  catchHammy: () => void;
   feedHamster: (visitorName?: string) => Promise<void>;
+  refillWater: () => void;
   petHamster: (visitorName?: string) => Promise<void>;
   playHamster: (visitorName?: string) => Promise<void>;
+  recordWheelLap: () => void;
+  recordSeedDrop: () => void;
   voteInPoll: (pollId: string, optionIndex: number) => Promise<void>;
   votedPollIds: string[];
   clearFeedback: () => void;
 }
 
 const HamsterContext = createContext<HamsterContextValue | null>(null);
-
 const VOTED_STORAGE_KEY = 'mvx_voted_polls_v1';
 
 export function HamsterProvider({ children }: { children: ReactNode }) {
@@ -60,6 +105,34 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [activity, setActivity] = useState<HammyActivity>('walking');
+
+  // Connected Escape Event state across entire site
+  const [escaped, setEscaped] = useState(false);
+  const [escapeMode, setEscapeMode] = useState<EscapeMode>('bottom-run');
+  const [justCaught, setJustCaught] = useState(false);
+  const escapeTimerRef = useRef<number | null>(null);
+
+  const [cageStats, setCageStats] = useState<LocalCageStats>(() => {
+    try {
+      const raw = localStorage.getItem(STATS_STORAGE_KEY);
+      if (raw) {
+        return { ...DEFAULT_LOCAL_STATS, ...(JSON.parse(raw) as Partial<LocalCageStats>) };
+      }
+    } catch {
+      // Fallback defaults
+    }
+    return DEFAULT_LOCAL_STATS;
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STATS_STORAGE_KEY, JSON.stringify(cageStats));
+    } catch {
+      // Ignore quota
+    }
+  }, [cageStats]);
+
   const [votedPollIds, setVotedPollIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(VOTED_STORAGE_KEY);
@@ -69,28 +142,33 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
     }
   });
 
-  // Live subscription to the single shared hamster document
+  // Live subscription to shared Firestore hamster doc
   useEffect(() => {
     const ref = doc(db, 'hamster_state', 'main');
     const unsub = onSnapshot(
       ref,
       (snap) => {
         if (snap.exists()) {
+          const data = snap.data() as HamsterStateDoc;
           setHasLiveDoc(true);
-          setHamster(snap.data() as HamsterStateDoc);
+          // Always ensure our resident displays cleanly as Hammy unless renamed explicitly via admin poll
+          setHamster({
+            ...data,
+            name: !data.name || data.name.includes('Barnaby') ? 'Hammy' : data.name,
+          });
         } else {
           setHasLiveDoc(false);
           setHamster(DEFAULT_HAMSTER);
         }
       },
       (error) => {
-        console.warn('Hamster live stream unavailable:', error.message);
+        console.warn('Hammy live stream unavailable:', error.message);
       },
     );
     return unsub;
   }, []);
 
-  // Load curated hamster journal + active naming poll (bounded one-time reads)
+  // Load curated hamster journal + active naming poll
   useEffect(() => {
     let active = true;
     async function loadExtras() {
@@ -110,14 +188,10 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           );
         }
       } catch {
-        // Optional collection empty or unavailable
+        // Optional
       }
       try {
-        const pQuery = query(
-          collection(db, 'polls'),
-          where('active', '==', true),
-          limit(4),
-        );
+        const pQuery = query(collection(db, 'polls'), where('active', '==', true), limit(4));
         const pSnap = await getDocs(pQuery);
         if (active) {
           const all = pSnap.docs.map((d) => ({
@@ -127,7 +201,7 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           setNamingPoll(all.find((p) => p.kind === 'hamster_name') ?? all[0] ?? null);
         }
       } catch {
-        // Optional collection empty or unavailable
+        // Optional
       }
     }
     void loadExtras();
@@ -136,15 +210,35 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Lightweight cooldown clock ticker
+  // Cooldown clock ticker + gentle non-harmful meter drift so Hammy always feels alive!
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    const lifeTimer = window.setInterval(() => {
+      setCageStats((prev) => ({
+        ...prev,
+        foodLevel: Math.max(18, prev.foodLevel - 1),
+        waterLevel: Math.max(22, prev.waterLevel - 1),
+        energyLevel: Math.min(100, Math.max(25, prev.energyLevel + (Math.random() > 0.5 ? 1 : -1))),
+      }));
+    }, 18000);
+    return () => {
+      window.clearInterval(timer);
+      window.clearInterval(lifeTimer);
+    };
   }, []);
 
-  const feedMs = Math.max(0, COOLDOWN_FEED_MS - (nowMs - tsToMillis(hamster.lastFedAt)));
-  const petMs = Math.max(0, COOLDOWN_PET_MS - (nowMs - tsToMillis(hamster.lastPetAt)));
-  const playMs = Math.max(0, COOLDOWN_PLAY_MS - (nowMs - tsToMillis(hamster.lastPlayedAt)));
+  // Spontaneous organic Escape Event every ~55–110 seconds!
+  useEffect(() => {
+    if (escaped) return;
+    const waitMs = 55000 + Math.floor(Math.random() * 55000);
+    escapeTimerRef.current = window.setTimeout(() => {
+      setEscapeMode(Math.random() < 0.55 ? 'bottom-run' : 'left-corner');
+      setEscaped(true);
+    }, waitMs);
+    return () => {
+      if (escapeTimerRef.current) window.clearTimeout(escapeTimerRef.current);
+    };
+  }, [escaped]);
 
   const flashFeedback = useCallback((msg: string) => {
     setActionFeedback(msg);
@@ -153,14 +247,75 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
     }, 3600);
   }, []);
 
+  const triggerEscape = useCallback(() => {
+    setEscapeMode(Math.random() < 0.5 ? 'bottom-run' : 'left-corner');
+    setEscaped(true);
+    flashFeedback('Oops—Hammy slipped past the latch!');
+  }, [flashFeedback]);
+
+  const catchHammy = useCallback(() => {
+    if (!escaped) return;
+    setEscaped(false);
+    setJustCaught(true);
+    setActivity('waving');
+    setCageStats((prev) => ({
+      ...prev,
+      caughtCount: prev.caughtCount + 1,
+      happiness: Math.min(100, prev.happiness + 8),
+    }));
+    flashFeedback('Caught him! Hammy is safely back inside his cage.');
+    window.setTimeout(() => setJustCaught(false), 3200);
+    window.setTimeout(() => setActivity('walking'), 2800);
+  }, [escaped, flashFeedback]);
+
+  const feedMs = Math.max(0, COOLDOWN_FEED_MS - (nowMs - tsToMillis(hamster.lastFedAt)));
+  const petMs = Math.max(0, COOLDOWN_PET_MS - (nowMs - tsToMillis(hamster.lastPetAt)));
+  const playMs = Math.max(0, COOLDOWN_PLAY_MS - (nowMs - tsToMillis(hamster.lastPlayedAt)));
+
   const sanitizeLabel = (raw?: string) => {
     const trimmed = (raw ?? 'Visitor').trim().slice(0, 32);
     return trimmed || 'Visitor';
   };
 
+  const recordSeedDrop = useCallback(() => {
+    setCageStats((prev) => ({
+      ...prev,
+      foodLevel: Math.min(100, prev.foodLevel + 8),
+      seedsDropped: prev.seedsDropped + 1,
+      happiness: Math.min(100, prev.happiness + 2),
+    }));
+    setActivity('eating');
+  }, []);
+
+  const recordWheelLap = useCallback(() => {
+    setCageStats((prev) => ({
+      ...prev,
+      wheelLaps: prev.wheelLaps + 1,
+      energyLevel: Math.max(25, prev.energyLevel - 2),
+      happiness: Math.min(100, prev.happiness + 1),
+    }));
+  }, []);
+
+  const refillWater = useCallback(() => {
+    setCageStats((prev) => ({
+      ...prev,
+      waterLevel: 100,
+      happiness: Math.min(100, prev.happiness + 4),
+    }));
+    setActivity('drinking');
+    flashFeedback('Water bottle topped off! Hammy trots over for a sip.');
+  }, [flashFeedback]);
+
   const feedHamster = useCallback(
     async (visitorName?: string) => {
       if (busyAction) return;
+      setCageStats((prev) => ({
+        ...prev,
+        foodLevel: Math.min(100, prev.foodLevel + 28),
+        seedsDropped: prev.seedsDropped + 3,
+        happiness: Math.min(100, prev.happiness + 5),
+      }));
+      setActivity('eating');
       if (!hasLiveDoc) {
         setHamster((prev) => ({
           ...prev,
@@ -169,11 +324,11 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           totalInteractions: prev.totalInteractions + 1,
           lastActorLabel: sanitizeLabel(visitorName),
         }));
-        flashFeedback('Crunchy sunflower seed delivered.');
+        flashFeedback('Refilled Hammy’s sunflower seed bowl!');
         return;
       }
       if (feedMs > 0) {
-        flashFeedback(`Still nibbling! Ready in ${Math.ceil(feedMs / 1000)}s.`);
+        flashFeedback(`Extra seed dropped! Shared bowl ready in ${Math.ceil(feedMs / 1000)}s.`);
         return;
       }
       setBusyAction('feed');
@@ -186,13 +341,13 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           lastActorLabel: sanitizeLabel(visitorName),
           updatedAt: serverTimestamp(),
         });
-        flashFeedback('Crunchy sunflower seed delivered to the shared habitat.');
+        flashFeedback('Shared seed bowl refilled for Hammy!');
       } catch (err) {
-        flashFeedback('Holding steady — try again in a few seconds.');
+        flashFeedback('Seed dropped locally! Shared counter cools down for a moment.');
         try {
           handleFirestoreError(err, OperationType.UPDATE, 'hamster_state/main');
         } catch {
-          // Logged by handleFirestoreError
+          // Logged
         }
       } finally {
         setBusyAction(null);
@@ -204,6 +359,11 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
   const petHamster = useCallback(
     async (visitorName?: string) => {
       if (busyAction) return;
+      setCageStats((prev) => ({
+        ...prev,
+        happiness: Math.min(100, prev.happiness + 7),
+      }));
+      setActivity('petted');
       const nextMood: HamsterMood = Math.random() > 0.72 ? 'silly' : 'happy';
       if (!hasLiveDoc) {
         setHamster((prev) => ({
@@ -213,11 +373,11 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           totalInteractions: prev.totalInteractions + 1,
           lastActorLabel: sanitizeLabel(visitorName),
         }));
-        flashFeedback(nextMood === 'silly' ? 'Did a tiny cheek wiggle!' : 'Warmly appreciated.');
+        flashFeedback(nextMood === 'silly' ? 'Hammy did a joyful cheek wiggle!' : 'Hammy loved the pets.');
         return;
       }
       if (petMs > 0) {
-        flashFeedback(`Enjoying the last pat! Ready in ${Math.ceil(petMs / 1000)}s.`);
+        flashFeedback(`Still happy from the last pat! Shared count ready in ${Math.ceil(petMs / 1000)}s.`);
         return;
       }
       setBusyAction('pet');
@@ -230,9 +390,9 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           lastActorLabel: sanitizeLabel(visitorName),
           updatedAt: serverTimestamp(),
         });
-        flashFeedback(nextMood === 'silly' ? 'Did a tiny cheek wiggle!' : 'Warmly appreciated.');
+        flashFeedback(nextMood === 'silly' ? 'Hammy did a joyful cheek wiggle!' : 'Hammy loved the pets.');
       } catch (err) {
-        flashFeedback('Still soaking in the pets — give it a moment.');
+        flashFeedback('Soaking in the pets!');
         try {
           handleFirestoreError(err, OperationType.UPDATE, 'hamster_state/main');
         } catch {
@@ -248,6 +408,13 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
   const playHamster = useCallback(
     async (visitorName?: string) => {
       if (busyAction) return;
+      setCageStats((prev) => ({
+        ...prev,
+        wheelLaps: prev.wheelLaps + 3,
+        energyLevel: Math.max(25, prev.energyLevel - 6),
+        happiness: Math.min(100, prev.happiness + 6),
+      }));
+      setActivity('wheel');
       const choices: HamsterMood[] = ['running', 'exploring', 'silly'];
       const nextMood = choices[Math.floor(Math.random() * choices.length)];
       if (!hasLiveDoc) {
@@ -258,15 +425,11 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           totalInteractions: prev.totalInteractions + 1,
           lastActorLabel: sanitizeLabel(visitorName),
         }));
-        flashFeedback(
-          nextMood === 'running'
-            ? 'Full speed on the brass wheel!'
-            : 'Exploring the studio corners.',
-        );
+        flashFeedback('Hammy is zooming on the wheel!');
         return;
       }
       if (playMs > 0) {
-        flashFeedback(`Catching breath! Ready in ${Math.ceil(playMs / 1000)}s.`);
+        flashFeedback(`Extra wheel spin! Shared play cools down in ${Math.ceil(playMs / 1000)}s.`);
         return;
       }
       setBusyAction('play');
@@ -279,13 +442,9 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           lastActorLabel: sanitizeLabel(visitorName),
           updatedAt: serverTimestamp(),
         });
-        flashFeedback(
-          nextMood === 'running'
-            ? 'Full speed on the brass wheel!'
-            : 'Exploring the studio corners.',
-        );
+        flashFeedback('Hammy is zooming on the wheel!');
       } catch (err) {
-        flashFeedback('Catching breath on the wheel — try again shortly.');
+        flashFeedback('Spinning fast!');
         try {
           handleFirestoreError(err, OperationType.UPDATE, 'hamster_state/main');
         } catch {
@@ -328,7 +487,7 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
         try {
           localStorage.setItem(VOTED_STORAGE_KEY, JSON.stringify(nextVoted));
         } catch {
-          // Ignore storage quota errors
+          // Ignore
         }
         flashFeedback(`Voted for "${namingPoll.options[optionIndex]}"!`);
       } catch (err) {
@@ -357,9 +516,20 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
           pet: Math.ceil(petMs / 1000),
           play: Math.ceil(playMs / 1000),
         },
+        cageStats,
+        activity,
+        setActivity,
+        escaped,
+        escapeMode,
+        justCaught,
+        triggerEscape,
+        catchHammy,
         feedHamster,
+        refillWater,
         petHamster,
         playHamster,
+        recordWheelLap,
+        recordSeedDrop,
         voteInPoll,
         votedPollIds,
         clearFeedback: () => setActionFeedback(null),

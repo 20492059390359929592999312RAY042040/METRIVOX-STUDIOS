@@ -5,13 +5,12 @@ import { Menu, Search, X } from 'lucide-react';
 import { BrandMark } from '../shared/BrandMark';
 import { STUDIO_CONFIG } from '../../config/studio';
 import { useArcade } from '../arcade/ArcadeContext';
-import { playHoverTick } from '../../utils/sound';
 
 const NAV_ITEMS = [
   { to: '/projects', label: 'Projects', end: false },
   { to: '/signal', label: 'Signal', end: false },
   { to: '/universe', label: 'Universe', end: false },
-  { to: '/studio', label: 'Studio', end: false },
+  { to: '/about', label: 'About', end: false },
   { to: '/journal', label: 'Journal', end: false },
 ];
 
@@ -63,7 +62,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
         <Link
           to="/"
           onClick={handleLogoClick}
-          onMouseEnter={playHoverTick}
           className="group inline-flex shrink-0 items-center gap-3 whitespace-nowrap text-white"
           aria-label="Metrivox Studios home"
         >
@@ -87,7 +85,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               to={item.to}
               end={item.end}
               onClick={resetSequence}
-              onMouseEnter={playHoverTick}
               className={({ isActive }) =>
                 `nav-slide-link shrink-0 whitespace-nowrap font-mono text-[12px] font-medium uppercase tracking-[0.1em] transition-colors duration-150 ${
                   isActive ? 'text-white' : 'text-fg-muted hover:text-white'
@@ -107,7 +104,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
               resetSequence();
               onOpenSearch();
             }}
-            onMouseEnter={playHoverTick}
             aria-label="Open search"
             className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 border border-line bg-[#06184c] px-3.5 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-muted transition-colors hover:border-mv-cyan hover:text-white"
           >
@@ -121,7 +117,6 @@ export function SiteHeader({ onOpenSearch }: SiteHeaderProps) {
           <Link
             to="/contact"
             onClick={handleContactClick}
-            onMouseEnter={playHoverTick}
             className="hidden h-10 shrink-0 items-center justify-center whitespace-nowrap bg-white px-5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#030e2c] transition-colors hover:bg-mv-cyan lg:inline-flex"
           >
             Contact

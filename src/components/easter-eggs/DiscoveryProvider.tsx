@@ -13,7 +13,6 @@ import { RotateCcw, Trophy, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ACHIEVEMENTS } from '../../data/achievements';
 import type { AchievementId } from '../../types/studio';
-import { playAchievementChord } from '../../utils/sound';
 
 const STORAGE_KEY = 'metrivox_discoveries_v1';
 
@@ -81,9 +80,6 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
         return { ...prev, [id]: new Date().toISOString() };
       });
 
-      if (newlyUnlocked) {
-        playAchievementChord();
-      }
       return newlyUnlocked;
     },
     []

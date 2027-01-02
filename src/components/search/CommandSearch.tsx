@@ -36,12 +36,12 @@ const BASE_ENTRIES: SearchEntry[] = [
     accent: '#22D3EE',
   },
   {
-    id: 'page-studio',
-    label: 'Our Studio',
-    subtitle: 'Identity, principles, and creative philosophy',
-    category: 'Studio',
-    path: '/studio',
-    keywords: 'about metrivox studio philosophy principles values team independent',
+    id: 'page-about',
+    label: 'About Studio & Founder',
+    subtitle: 'Identity, principles, official lineup, and founder profile',
+    category: 'About',
+    path: '/about',
+    keywords: 'about founder metrivox studio philosophy principles values team independent',
   },
   {
     id: 'page-projects',
@@ -89,6 +89,17 @@ const SECRET_ENTRY: SearchEntry = {
   secret: true,
 };
 
+const BULLETIN_ENTRY: SearchEntry = {
+  id: 'secret-bulletin-board',
+  label: 'Bulletin Board',
+  subtitle: 'Interactive corkboard with draggable pins, photos & red yarn',
+  category: 'Back Room',
+  path: '/bulletin',
+  keywords: 'board bulletin cork corkboard detective pin yarn string clues notes',
+  accent: '#DC2626',
+  secret: true,
+};
+
 interface CommandSearchProps {
   open: boolean;
   onClose: () => void;
@@ -109,8 +120,20 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
     normalized.includes('easter') ||
     normalized.includes('konami');
 
+  const triggersBulletin =
+    normalized.includes('board') ||
+    normalized.includes('bulletin') ||
+    normalized.includes('cork') ||
+    normalized.includes('detective') ||
+    normalized.includes('clue') ||
+    normalized.includes('yarn') ||
+    normalized.includes('pin');
+
   const results = useMemo(() => {
-    const list = triggersSecret ? [SECRET_ENTRY, ...BASE_ENTRIES] : BASE_ENTRIES;
+    const extras: SearchEntry[] = [];
+    if (triggersSecret) extras.push(SECRET_ENTRY);
+    if (triggersBulletin) extras.push(BULLETIN_ENTRY);
+    const list = extras.length ? [...extras, ...BASE_ENTRIES] : BASE_ENTRIES;
     if (!normalized) return BASE_ENTRIES.slice(0, 7);
     return list.filter(
       (item) =>
@@ -118,7 +141,7 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
         item.subtitle.toLowerCase().includes(normalized) ||
         item.keywords.includes(normalized)
     );
-  }, [normalized, triggersSecret]);
+  }, [normalized, triggersSecret, triggersBulletin]);
 
   useEffect(() => {
     if (open) {

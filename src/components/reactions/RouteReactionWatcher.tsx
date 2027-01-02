@@ -25,10 +25,16 @@ const ROUTE_REACTIONS: Record<
     sublabel: 'Official Projects',
     accent: '#38BDF8',
   },
+  '/about': {
+    message: 'BEHIND THE SCENES!',
+    emojis: ['👏', '✨', '🙌', '💙'],
+    sublabel: 'About Metrivox Studios',
+    accent: '#38BDF8',
+  },
   '/studio': {
     message: 'BEHIND THE SCENES!',
     emojis: ['👏', '✨', '🙌', '💙'],
-    sublabel: 'Our Studio',
+    sublabel: 'About Metrivox Studios',
     accent: '#38BDF8',
   },
   '/signal': {
@@ -42,6 +48,12 @@ const ROUTE_REACTIONS: Record<
     emojis: ['👀', '✨', '🔥', '🎉'],
     sublabel: 'Studio Journal',
     accent: '#38BDF8',
+  },
+  '/bulletin': {
+    message: 'CASE OPENED!',
+    emojis: ['📌', '🧵', '🕵️', '✨'],
+    sublabel: 'Detective Bulletin Board',
+    accent: '#DC2626',
   },
   '/contact': {
     message: "LET'S CONNECT!",

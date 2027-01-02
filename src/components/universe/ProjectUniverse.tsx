@@ -17,7 +17,10 @@ import { PROJECTS } from '../../data/projects';
 import type { ProjectId, ProjectRecord } from '../../types/studio';
 import {
   buildMetrivoxCore,
+  buildMysteryPlanet,
   buildProjectSculpture,
+  MYSTERY_PLANETS,
+  type MysteryPlanetSpec,
   type SculptureHandle,
 } from './universeSculptures';
 import { UniverseFallback } from './UniverseFallback';
@@ -64,7 +67,9 @@ export default function ProjectUniverse({
 
   const [webglFailed, setWebglFailed] = useState(false);
   const [selected, setSelected] = useState<ProjectRecord | null>(null);
+  const [selectedMystery, setSelectedMystery] = useState<MysteryPlanetSpec | null>(null);
   const [hovered, setHovered] = useState<ProjectRecord | null>(null);
+  const [hoveredMystery, setHoveredMystery] = useState<MysteryPlanetSpec | null>(null);
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [hudHidden, setHudHidden] = useState(false);
 
@@ -92,6 +97,7 @@ export default function ProjectUniverse({
   }, [unlock]);
 
   function focusProject(project: ProjectRecord | null) {
+    setSelectedMystery(null);
     if (!project) {
       setSelected(null);
       cameraGoalRef.current = {
@@ -338,6 +344,16 @@ export default function ProjectUniverse({
       );
     });
 
+    // 5 Dark '?' Mystery Planets in the outer ring
+    const mysteryHandles: Array<{ spec: MysteryPlanetSpec; handle: SculptureHandle }> = [];
+    MYSTERY_PLANETS.forEach((spec) => {
+      const mHandle = buildMysteryPlanet(spec);
+      mHandle.group.position.set(spec.position[0], spec.position[1], spec.position[2]);
+      scene.add(mHandle.group);
+      hitMeshes.push(mHandle.hitMesh);
+      mysteryHandles.push({ spec, handle: mHandle });
+    });
+
     if (!isSoftwareGl) {
       renderer.compile(scene, camera);
     }
@@ -363,14 +379,24 @@ export default function ProjectUniverse({
       const hits = _raycaster.intersectObjects(hitMeshes, false);
 
       if (hits.length > 0) {
-        const slug = hits[0].object.userData.projectSlug as ProjectId;
-        const proj = PROJECTS.find((p) => p.slug === slug) ?? null;
-        renderer.domElement.style.cursor = 'pointer';
-        if (hoveredRef.current !== slug) {
-          setHovered(proj);
+        const mysteryId = hits[0].object.userData.mysteryId as string | undefined;
+        if (mysteryId) {
+          const m = MYSTERY_PLANETS.find((p) => p.id === mysteryId) ?? null;
+          renderer.domElement.style.cursor = 'pointer';
+          setHovered(null);
+          setHoveredMystery(m);
+        } else {
+          const slug = hits[0].object.userData.projectSlug as ProjectId;
+          const proj = PROJECTS.find((p) => p.slug === slug) ?? null;
+          renderer.domElement.style.cursor = 'pointer';
+          setHoveredMystery(null);
+          if (hoveredRef.current !== slug) {
+            setHovered(proj);
+          }
         }
       } else {
         renderer.domElement.style.cursor = 'grab';
+        setHoveredMystery(null);
         if (hoveredRef.current !== null) {
           setHovered(null);
         }
@@ -390,10 +416,26 @@ export default function ProjectUniverse({
       _raycaster.setFromCamera(_pointer, camera);
       const hits = _raycaster.intersectObjects(hitMeshes, false);
       if (hits.length > 0) {
-        const slug = hits[0].object.userData.projectSlug as ProjectId;
-        const proj = PROJECTS.find((p) => p.slug === slug);
-        if (proj) {
-          focusProject(proj);
+        const mysteryId = hits[0].object.userData.mysteryId as string | undefined;
+        if (mysteryId) {
+          const spec = MYSTERY_PLANETS.find((p) => p.id === mysteryId);
+          if (spec) {
+            setSelected(null);
+            setSelectedMystery(spec);
+            setAutoOrbit(false);
+            const nodePos = new THREE.Vector3(...spec.position);
+            _dirVec.copy(nodePos).normalize();
+            cameraGoalRef.current = {
+              pos: nodePos.clone().addScaledVector(_dirVec, 3.2).add(new THREE.Vector3(0, 0.7, 0)),
+              target: nodePos,
+            };
+          }
+        } else {
+          const slug = hits[0].object.userData.projectSlug as ProjectId;
+          const proj = PROJECTS.find((p) => p.slug === slug);
+          if (proj) {
+            focusProject(proj);
+          }
         }
       }
     }
@@ -536,6 +578,13 @@ export default function ProjectUniverse({
         }
       });
 
+      // Gently drift & spin the 5 dark '?' mystery planets
+      mysteryHandles.forEach(({ spec, handle }, idx) => {
+        handle.group.position.y = spec.position[1] + Math.sin(elapsed * 0.55 + idx * 1.9) * 0.2;
+        if (handle.spinTarget) handle.spinTarget.rotation.y += delta * 0.16;
+        if (handle.halo) handle.halo.rotation.z -= delta * 0.22;
+      });
+
       // Advance traveling light pulses along curved threads
       threadPulses.forEach((pulse) => {
         const t = (elapsed * pulse.speed + pulse.offset) % 1;
@@ -626,6 +675,34 @@ export default function ProjectUniverse({
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-fg-muted">{hovered.category}</p>
+        </div>
+      ) : hoveredMystery ? (
+        <div className="pointer-events-none absolute top-4 right-4 z-10 border border-indigo-400/50 bg-[#050814]/95 px-3.5 py-2 sm:top-5 sm:right-5">
+          <span className="font-mono text-xs font-bold text-slate-200">{hoveredMystery.label}</span>
+          <p className="mt-0.5 font-mono text-[10px] uppercase text-indigo-300">Unannounced</p>
+        </div>
+      ) : null}
+
+      {/* Mystery Planet Quick Panel */}
+      {selectedMystery && !hudHidden && !heroBackdrop ? (
+        <div className="absolute right-4 bottom-24 left-4 z-20 mx-auto max-w-sm border border-indigo-400/50 bg-[#050814]/95 p-5 shadow-2xl sm:right-5 sm:left-auto sm:mx-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[10px] tracking-[0.12em] text-indigo-300 uppercase">
+              Dark Sector
+            </span>
+            <button
+              type="button"
+              onClick={() => focusProject(null)}
+              className="cursor-pointer font-mono text-[10px] text-fg-muted hover:text-white"
+            >
+              Close
+            </button>
+          </div>
+          <h3 className="anton-display mt-2 text-3xl text-white">{selectedMystery.label}</h3>
+          <p className="mt-2 text-xs leading-relaxed text-slate-300">
+            Something dark sits in the outer orbit. Nothing confirmed yet — check back as
+            Metrivox Studios grows.
+          </p>
         </div>
       ) : null}
 

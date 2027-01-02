@@ -4,7 +4,6 @@ import { Minus, Plus, Radio, Volume2, VolumeX } from 'lucide-react';
 import type { ProjectRecord } from '../../types/studio';
 import { ProjectSequenceNav } from './ProjectSequenceNav';
 import { useDiscovery } from '../easter-eggs/DiscoveryProvider';
-import { playSignalLock } from '../../utils/sound';
 
 const TARGET_FREQ = 104.7;
 const MIN_FREQ = 88.1;
@@ -47,7 +46,6 @@ export function WachitaPage({ project }: { project: ProjectRecord }) {
   useEffect(() => {
     if (isExactTarget && !locked) {
       setLocked(true);
-      playSignalLock();
       unlock('wachita_signal');
     } else if (!isExactTarget && locked) {
       setLocked(false);

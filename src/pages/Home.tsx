@@ -7,7 +7,6 @@ import { BrandMark } from '../components/shared/BrandMark';
 import { useSignal } from '../components/signal/SignalContext';
 import { HamsterHabitat } from '../components/hamster/HamsterHabitat';
 import { getCentralMailboxStatus } from '../lib/studioDefaults';
-import { playClickPulse as playClickPop } from '../utils/sound';
 
 const HERO_WORDS = ['BUILT', 'TO', 'BE', 'USED.'];
 
@@ -33,13 +32,11 @@ export function Home() {
   const aspen = PROJECTS[4];
 
   function handleWordClick(idx: number) {
-    playClickPop();
     setWordSpin(idx);
     window.setTimeout(() => setWordSpin((curr) => (curr === idx ? null : curr)), 450);
   }
 
   function handleStickerClick() {
-    playClickPop();
     const list = [
       'EST. IN AMERICA',
       'DRAG ME AROUND',
@@ -125,7 +122,6 @@ export function Home() {
               dragElastic={0.18}
               whileTap={{ scale: 0.96, cursor: 'grabbing' }}
               onClick={() => {
-                playClickPop();
                 setMarkTilt((t) => (t + 6) % 24 - 12);
               }}
               className="cursor-grab select-none border border-white/25 bg-[#013296] p-3 shadow-[0_32px_70px_rgba(0,0,0,0.45)]"

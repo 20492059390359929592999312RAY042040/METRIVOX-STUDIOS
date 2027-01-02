@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   addDoc,
   collection,
@@ -22,6 +23,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useFirebaseAuth } from '../components/firebase/FirebaseProvider';
+import { useEditorAuth } from '../components/editor/EditorAuthContext';
+import { EditorLoginModal } from '../components/editor/EditorLoginModal';
 import { useSignal } from '../components/signal/SignalContext';
 import { useHamster } from '../components/hamster/HamsterContext';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -39,9 +42,12 @@ import {
 } from '../lib/studioDefaults';
 
 export function ControlCenter() {
+  const navigate = useNavigate();
   const { user, authReady, isAdmin, authError, signInWithGoogle, signOutUser } = useFirebaseAuth();
+  const { token, username: editorUser, logout: editorLogout } = useEditorAuth();
   const { signal, rgbPresets, refreshPublicLists } = useSignal();
   const { hamster, namingPoll } = useHamster();
+  const [gateOpen, setGateOpen] = useState(true);
 
   const [tab, setTab] = useState<'signal' | 'updates' | 'mailbox' | 'hamster' | 'polls' | 'rgb'>('signal');
   const [notice, setNotice] = useState<string | null>(null);
@@ -364,15 +370,8 @@ export function ControlCenter() {
     }
   }
 
-  if (!authReady) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-void text-fg-muted">
-        <span className="font-mono text-xs uppercase tracking-[0.12em]">Checking session…</span>
-      </div>
-    );
-  }
-
-  if (!user) {
+  // Step 1: Same unified 3-attempt Studio Access gate used on Journal & Bulletin Board
+  if (!token) {
     return (
       <div className="flex min-h-[75vh] items-center justify-center bg-void px-5 py-20 text-white">
         <div className="w-full max-w-md border border-line bg-[#06184c] p-8">
@@ -381,8 +380,56 @@ export function ControlCenter() {
           </div>
           <h1 className="anton-display mt-5 text-4xl text-white">STUDIO CONTROL</h1>
           <p className="mt-2 text-sm leading-relaxed text-fg-muted">
-            Private management console for Metrivox Studios. Sign in with the authorized studio
-            Google account to manage Signal, Mailbox, updates, and the shared hamster.
+            Private management console for Metrivox Studios. Enter your studio credentials to
+            continue.
+          </p>
+          <button
+            type="button"
+            onClick={() => setGateOpen(true)}
+            className="mt-6 h-12 w-full cursor-pointer bg-white font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#030e2c] transition-colors hover:bg-mv-cyan"
+          >
+            Enter Credentials
+          </button>
+        </div>
+
+        <EditorLoginModal
+          open={gateOpen}
+          onClose={() => {
+            setGateOpen(false);
+            navigate('/');
+          }}
+          onSuccess={() => {
+            setGateOpen(false);
+          }}
+          title="STUDIO CONTROL"
+        />
+      </div>
+    );
+  }
+
+  if (!authReady) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center bg-void text-fg-muted">
+        <span className="font-mono text-xs uppercase tracking-[0.12em]">Checking session…</span>
+      </div>
+    );
+  }
+
+  // Step 2: Authorized Google sign-in required by Firestore security rules for live database edits
+  if (!user) {
+    return (
+      <div className="flex min-h-[75vh] items-center justify-center bg-void px-5 py-20 text-white">
+        <div className="w-full max-w-md border border-line bg-[#06184c] p-8">
+          <div className="inline-flex h-10 w-10 items-center justify-center border border-line bg-royal text-white">
+            <Lock className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-mv-cyan">
+            Signed in as {editorUser}
+          </p>
+          <h1 className="anton-display mt-1 text-4xl text-white">CONNECT DATABASE</h1>
+          <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+            Studio access unlocked. Sign in with your authorized Google account to save live
+            changes to Signal, Mailbox, updates, and Hammy.
           </p>
           {authError ? (
             <p className="mt-4 border-l-2 border-wachita-red bg-void px-3 py-2 text-xs text-red-200">
@@ -395,6 +442,16 @@ export function ControlCenter() {
             className="mt-6 h-12 w-full cursor-pointer bg-white font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#030e2c] transition-colors hover:bg-mv-cyan"
           >
             Sign in with Google
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              editorLogout();
+              setGateOpen(true);
+            }}
+            className="mt-3 h-10 w-full cursor-pointer border border-line bg-transparent font-mono text-[11px] uppercase tracking-[0.1em] text-fg-muted hover:border-white hover:text-white"
+          >
+            Lock Console
           </button>
         </div>
       </div>

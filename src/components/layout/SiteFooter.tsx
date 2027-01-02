@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Lock, Volume2, VolumeX } from 'lucide-react';
+import { ArrowUpRight, Lock, Pin } from 'lucide-react';
 import { BrandMark } from '../shared/BrandMark';
 import { PROJECTS } from '../../data/projects';
 import { STUDIO_CONFIG } from '../../config/studio';
-import { isSoundEnabled, playClickPulse as playClickPop, setSoundEnabled } from '../../utils/sound';
 
 const STAMP_PHRASES = [
   'BUILT IN AMERICA',
@@ -16,26 +15,17 @@ const STAMP_PHRASES = [
 ];
 
 export function SiteFooter() {
-  const [soundOn, setSoundOn] = useState(isSoundEnabled());
   const [stampIdx, setStampIdx] = useState(0);
   const [tilt, setTilt] = useState(0);
   const [wordmarkClicks, setWordmarkClicks] = useState(0);
   const year = new Date().getFullYear();
 
-  function handleToggleSound() {
-    const next = !soundOn;
-    setSoundEnabled(next);
-    setSoundOn(next);
-  }
-
   function handleStampClick() {
-    playClickPop();
     setStampIdx((i) => (i + 1) % STAMP_PHRASES.length);
     setTilt((t) => (t === 0 ? -3 : t === -3 ? 3 : 0));
   }
 
   function handleBigWordmarkClick() {
-    playClickPop();
     const next = wordmarkClicks + 1;
     setWordmarkClicks(next);
     if (next % 4 === 0) {
@@ -76,25 +66,6 @@ export function SiteFooter() {
               >
                 {STAMP_PHRASES[stampIdx]}
               </motion.button>
-
-              <button
-                type="button"
-                onClick={handleToggleSound}
-                aria-pressed={soundOn}
-                className="inline-flex h-9 cursor-pointer items-center gap-2 border border-line bg-transparent px-3.5 font-mono text-[10px] uppercase tracking-[0.1em] text-fg-muted hover:border-mv-cyan hover:text-white"
-              >
-                {soundOn ? (
-                  <>
-                    <Volume2 className="h-3.5 w-3.5 text-mv-cyan" aria-hidden="true" />
-                    <span>Sound On</span>
-                  </>
-                ) : (
-                  <>
-                    <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Sound Off</span>
-                  </>
-                )}
-              </button>
             </div>
           </div>
 
@@ -108,7 +79,7 @@ export function SiteFooter() {
                 { to: '/projects', label: 'Projects' },
                 { to: '/signal', label: 'The Signal' },
                 { to: '/universe', label: '3D Universe' },
-                { to: '/studio', label: 'About' },
+                { to: '/about', label: 'About' },
                 { to: '/journal', label: 'Journal' },
                 { to: '/contact', label: 'Contact' },
               ].map((link) => (
@@ -191,6 +162,15 @@ export function SiteFooter() {
             &copy; <span className="tabular-nums">{year}</span> {STUDIO_CONFIG.name}.
           </p>
           <div className="flex items-center gap-5">
+            <Link
+              to="/bulletin"
+              title="Bulletin Board"
+              aria-label="Open Bulletin Board"
+              className="inline-flex items-center gap-1.5 text-fg-subtle/50 transition-colors hover:text-[#dc2626]"
+            >
+              <Pin className="h-3 w-3 rotate-45" aria-hidden="true" />
+              <span className="sr-only">Board</span>
+            </Link>
             <Link
               to="/control"
               className="inline-flex items-center gap-1.5 text-fg-subtle/70 transition-colors hover:text-mv-cyan"

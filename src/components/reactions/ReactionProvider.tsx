@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { playClickPulse } from '../../utils/sound';
 
 const DEFAULT_EMOJIS = ['❤️', '👏', '💯', '✨', '🔥', '🙌', '🎉'];
 
@@ -55,10 +54,6 @@ export function ReactionProvider({ children }: { children: ReactNode }) {
 
   const triggerReaction = useCallback(
     (message: string, options: ReactionOptions = {}) => {
-      if (!options.silent) {
-        playClickPulse();
-      }
-
       const toastId = ++idCounter.current;
       setToast({
         id: toastId,

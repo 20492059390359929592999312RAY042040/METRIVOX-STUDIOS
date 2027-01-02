@@ -98,9 +98,9 @@ export interface HamsterStateDoc {
 }
 
 export const DEFAULT_HAMSTER: HamsterStateDoc = {
-  name: 'Barnaby (Vote Live)',
+  name: 'Hammy',
   mood: 'exploring',
-  customNote: 'Living rent-free behind the royal cobalt walls. Never loses health, always glad to see you.',
+  customNote: 'Hammy lives right inside Metrivox Studios. Feed him, refill his water, spin his wheel, and catch him if he slips out of the cage!',
   totalFeeds: 0,
   totalPets: 0,
   totalPlays: 0,

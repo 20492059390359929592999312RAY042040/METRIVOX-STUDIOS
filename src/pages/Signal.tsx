@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { Clock, ExternalLink, Lightbulb, Mail, Music, Radio, Send } from 'lucide-react';
 import { useSignal } from '../components/signal/SignalContext';
+import { OnDemandCenter } from '../components/signal/OnDemandCenter';
 import { HamsterHabitat } from '../components/hamster/HamsterHabitat';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { getCentralMailboxStatus, toSafeMusicEmbedUrl } from '../lib/studioDefaults';
@@ -9,9 +10,63 @@ import { getCentralMailboxStatus, toSafeMusicEmbedUrl } from '../lib/studioDefau
 const MAILBOX_COOLDOWN_KEY = 'mvx_mailbox_last_sent';
 const MAILBOX_COOLDOWN_MS = 30000;
 
+function SignalWaveformCanvas({ colorHex }: { colorHex: string }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    let raf = 0;
+    let t = 0;
+
+    const draw = () => {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, h / 2);
+      ctx.lineTo(w, h / 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = colorHex;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for (let x = 0; x < w; x += 4) {
+        const amp = 12 + Math.sin(t * 0.9 + x * 0.015) * 14;
+        const y = h / 2 + Math.sin(x * 0.032 + t * 2.2) * amp * Math.sin((x / w) * Math.PI);
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      t += 0.035;
+      raf = requestAnimationFrame(draw);
+    };
+
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [colorHex]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={680}
+      height={84}
+      className="block h-[72px] w-full"
+      aria-hidden="true"
+    />
+  );
+}
+
 export function Signal() {
   const { signal, updates, featuredMessages, rgbPresets } = useSignal();
   const [ctStatus, setCtStatus] = useState(() => getCentralMailboxStatus());
+  const [previewPresetId, setPreviewPresetId] = useState(signal.rgbPresetId || 'royal-cobalt');
 
   const [displayName, setDisplayName] = useState('');
   const [body, setBody] = useState('');
@@ -20,12 +75,15 @@ export function Signal() {
   const [errorText, setErrorText] = useState('');
 
   useEffect(() => {
+    setPreviewPresetId(signal.rgbPresetId || 'royal-cobalt');
+  }, [signal.rgbPresetId]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => setCtStatus(getCentralMailboxStatus()), 15000);
     return () => window.clearInterval(timer);
   }, []);
 
-  const activePreset =
-    rgbPresets.find((p) => p.id === signal.rgbPresetId) ?? rgbPresets[0];
+  const activePreset = rgbPresets.find((p) => p.id === previewPresetId) ?? rgbPresets[0];
   const embedUrl = toSafeMusicEmbedUrl(signal.musicUrl, signal.musicPlatform);
 
   async function handleSubmitMailbox(e: React.FormEvent) {
@@ -48,7 +106,7 @@ export function Signal() {
         return;
       }
     } catch {
-      // Ignore storage access errors
+      // Ignore
     }
 
     setSending(true);
@@ -83,10 +141,17 @@ export function Signal() {
 
   return (
     <div className="bg-paper text-ink">
-      {/* Bold Editorial Hero */}
-      <section className="relative overflow-hidden border-b border-ink-line bg-[#030e2c] text-white">
+      {/* Interactive Atmospheric Hero tinted softly by active RGB preset preview */}
+      <section
+        className="relative overflow-hidden border-b border-ink-line text-white transition-colors duration-700"
+        style={{
+          background: activePreset
+            ? `linear-gradient(125deg, #030e2c 0%, ${activePreset.hexPrimary} 72%, #030e2c 100%)`
+            : '#030e2c',
+        }}
+      >
         <div className="studio-grid-bg pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto max-w-[1380px] px-5 pt-16 pb-16 sm:px-8 lg:px-10 lg:pt-24 lg:pb-20">
+        <div className="relative mx-auto max-w-[1380px] px-5 pt-16 pb-14 sm:px-8 lg:px-10 lg:pt-24 lg:pb-16">
           <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
             <div>
               <p className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-mv-cyan">
@@ -96,27 +161,44 @@ export function Signal() {
               <h1 className="anton-display mt-4 text-[clamp(3.6rem,9vw,7.4rem)] text-white">
                 {signal.status}
               </h1>
-              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-fg-muted">
+              <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/85">
                 {signal.workingOn}
               </p>
             </div>
 
-            <div className="border-t border-line pt-4 lg:w-80 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-fg-subtle">
-                Studio Note
+            <div className="border-t border-white/25 pt-4 lg:w-80 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/65">
+                Studio Desk Note
               </span>
               <p className="mt-2 text-sm leading-relaxed text-white">{signal.message}</p>
             </div>
           </div>
+
+          <div className="mt-10 border-t border-white/20 pt-3">
+            <SignalWaveformCanvas colorHex={activePreset?.hexSecondary ?? '#38bdf8'} />
+          </div>
         </div>
       </section>
 
-      {/* Main Signal Grid */}
-      <section className="mx-auto max-w-[1380px] px-5 py-16 sm:px-8 lg:px-10 lg:py-20">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-          {/* Left Column: Music Share + RGB Presets + Studio Updates */}
+      <section className="mx-auto max-w-[1380px] px-5 py-14 sm:px-8 lg:px-10 lg:py-20">
+        {/* Supercharged On-Demand Center */}
+        <OnDemandCenter
+          rgbPresets={rgbPresets}
+          previewPresetId={previewPresetId}
+          onSelectPreviewPreset={setPreviewPresetId}
+        />
+
+        {/* Living Hammy Cage */}
+        {signal.hamsterVisible ? (
+          <div className="mt-12">
+            <HamsterHabitat />
+          </div>
+        ) : null}
+
+        {/* Broadcast Deck + 7 AM-7 PM CT Mailbox */}
+        <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
           <div className="space-y-10 lg:col-span-7">
-            {/* Music Sharing (honest manual/Spotify/YouTube support) */}
+            {/* Music Sharing */}
             <div className="border border-ink-line bg-white p-6 sm:p-8">
               <div className="flex items-center justify-between border-b border-ink-line pb-4">
                 <h2 className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
@@ -124,7 +206,7 @@ export function Signal() {
                   Music Share
                 </h2>
                 <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
-                  Manual Studio Pick
+                  Manual Pick
                 </span>
               </div>
 
@@ -158,67 +240,31 @@ export function Signal() {
                 </div>
               ) : (
                 <p className="mt-5 text-sm text-ink-muted">
-                  No track posted right now. Music is shared manually—no fake live playback feeds.
+                  No track posted right now. Music is shared manually from the Control Center.
                 </p>
               )}
             </div>
 
-            {/* Studio RGB Lighting Presets (honestly marked pending hardware) */}
+            {/* RGB Preset Status Note */}
             {activePreset ? (
               <div className="border border-ink-line bg-white p-6 sm:p-8">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink-line pb-4">
                   <h2 className="inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
                     <Lightbulb className="h-4 w-4 text-royal" aria-hidden="true" />
-                    Studio RGB Preset
+                    Ambient Lighting Preset
                   </h2>
                   <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-muted">
                     Hardware Link Pending
                   </span>
                 </div>
-
-                <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
-                  <div
-                    className="h-24 w-full shrink-0 border border-ink-line sm:w-44"
-                    style={{
-                      background: `linear-gradient(125deg, ${activePreset.hexPrimary}, ${activePreset.hexSecondary})`,
-                    }}
-                    aria-hidden="true"
-                  />
-                  <div>
-                    <h3 className="anton-display text-3xl text-ink">{activePreset.name}</h3>
-                    <p className="mt-1 text-sm text-ink-muted">{activePreset.description}</p>
-                    <p className="mt-2 font-mono text-[11px] text-ink-muted">
-                      Preset only — not yet connected to physical studio lighting hardware.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {rgbPresets.map((preset) => (
-                    <div
-                      key={preset.id}
-                      className={`border p-2.5 ${
-                        preset.id === activePreset.id
-                          ? 'border-ink bg-paper-warm'
-                          : 'border-ink-line bg-white'
-                      }`}
-                    >
-                      <div
-                        className="h-4 w-full"
-                        style={{
-                          background: `linear-gradient(90deg, ${preset.hexPrimary}, ${preset.hexSecondary})`,
-                        }}
-                      />
-                      <span className="mt-1.5 block truncate font-mono text-[10px] uppercase text-ink">
-                        {preset.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+                <p className="mt-4 text-sm text-ink-muted">
+                  Previewing <strong className="text-ink">{activePreset.name}</strong> in the hero
+                  banner above. Physical studio lighting control is prepared for future connection.
+                </p>
               </div>
             ) : null}
 
-            {/* Studio Updates */}
+            {/* Updates */}
             {signal.updatesVisible ? (
               <div className="border border-ink-line bg-white p-6 sm:p-8">
                 <h2 className="border-b border-ink-line pb-4 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
@@ -249,7 +295,6 @@ export function Signal() {
             ) : null}
           </div>
 
-          {/* Right Column: 7 AM - 7 PM CT Visitor Mailbox + Featured Messages */}
           <div className="space-y-10 lg:col-span-5">
             <div id="mailbox" className="border border-ink bg-[#030e2c] p-6 text-white sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
@@ -266,48 +311,26 @@ export function Signal() {
               {signal.mailboxEnabled && ctStatus.isOpen ? (
                 <form onSubmit={handleSubmitMailbox} className="mt-5 space-y-4">
                   <p className="text-sm leading-relaxed text-fg-muted">
-                    Mailbox is open daily from <strong className="text-white">7 AM to 7 PM Central</strong>.
-                    Messages go to a private moderation inbox; favorites may be featured below.
+                    Open daily <strong className="text-white">7 AM to 7 PM Central</strong>. Notes go
+                    straight to a private inbox; favorites may be featured below.
                   </p>
-                  <div>
-                    <label
-                      htmlFor="mb-name"
-                      className="block font-mono text-[10px] uppercase tracking-[0.12em] text-fg-subtle"
-                    >
-                      Name (Optional)
-                    </label>
-                    <input
-                      id="mb-name"
-                      type="text"
-                      maxLength={60}
-                      value={displayName}
-                      onChange={(e) => setDisplayName(e.target.value)}
-                      placeholder="First name or handle"
-                      className="mt-1.5 h-11 w-full border border-line bg-[#06184c] px-3.5 text-sm text-white placeholder:text-fg-subtle focus:border-mv-cyan focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="mb-body"
-                      className="block font-mono text-[10px] uppercase tracking-[0.12em] text-fg-subtle"
-                    >
-                      Message
-                    </label>
-                    <textarea
-                      id="mb-body"
-                      required
-                      maxLength={600}
-                      rows={4}
-                      value={body}
-                      onChange={(e) => setBody(e.target.value)}
-                      placeholder="Say hello, ask about a project, or leave a note for the studio..."
-                      className="mt-1.5 w-full resize-y border border-line bg-[#06184c] p-3.5 text-sm text-white placeholder:text-fg-subtle focus:border-mv-cyan focus:outline-none"
-                    />
-                    <span className="mt-1 block text-right font-mono text-[10px] text-fg-subtle tabular-nums">
-                      {body.length}/600
-                    </span>
-                  </div>
-
+                  <input
+                    type="text"
+                    maxLength={60}
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="Your name (optional)"
+                    className="h-11 w-full border border-line bg-[#06184c] px-3.5 text-sm text-white placeholder:text-fg-subtle focus:border-mv-cyan focus:outline-none"
+                  />
+                  <textarea
+                    required
+                    maxLength={600}
+                    rows={4}
+                    value={body}
+                    onChange={(e) => setBody(e.target.value)}
+                    placeholder="Leave a note for the studio..."
+                    className="w-full resize-y border border-line bg-[#06184c] p-3.5 text-sm text-white placeholder:text-fg-subtle focus:border-mv-cyan focus:outline-none"
+                  />
                   {submitState === 'sent' ? (
                     <p className="border-l-2 border-mv-cyan bg-[#06184c] px-3 py-2 text-xs text-mv-cyan">
                       Dropped in the box. Thanks for writing to Metrivox Studios.
@@ -318,7 +341,6 @@ export function Signal() {
                       {errorText}
                     </p>
                   ) : null}
-
                   <button
                     type="submit"
                     disabled={sending}
@@ -334,13 +356,12 @@ export function Signal() {
                   <p className="text-sm leading-relaxed text-fg-muted">
                     {!signal.mailboxEnabled
                       ? 'The mailbox is paused right now from the studio desk.'
-                      : 'The Visitor Mailbox closes after 7 PM Central so the studio can unwind. Come back at 7 AM CT to drop a note.'}
+                      : 'The Visitor Mailbox closes after 7 PM Central. Come back at 7 AM CT to drop a note.'}
                   </p>
                 </div>
               )}
             </div>
 
-            {/* Featured Approved Community Messages */}
             <div className="border border-ink-line bg-white p-6 sm:p-8">
               <h2 className="border-b border-ink-line pb-4 font-mono text-xs font-semibold uppercase tracking-[0.12em] text-ink">
                 Featured Community Notes
@@ -354,17 +375,9 @@ export function Signal() {
                   {featuredMessages.map((msg) => (
                     <blockquote key={msg.id} className="py-5 first:pt-5 last:pb-0">
                       <p className="text-sm leading-relaxed text-ink">“{msg.body}”</p>
-                      <footer className="mt-2 flex items-center justify-between font-mono text-[11px] text-ink-muted">
-                        <span>— {msg.displayName || 'Visitor'}</span>
+                      <footer className="mt-2 font-mono text-[11px] text-ink-muted">
+                        — {msg.displayName || 'Visitor'}
                       </footer>
-                      {msg.adminNote ? (
-                        <p className="mt-2 border-l-2 border-royal bg-paper-warm px-3 py-1.5 text-xs text-ink">
-                          <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-royal">
-                            Studio:{' '}
-                          </span>
-                          {msg.adminNote}
-                        </p>
-                      ) : null}
                     </blockquote>
                   ))}
                 </div>
@@ -372,13 +385,6 @@ export function Signal() {
             </div>
           </div>
         </div>
-
-        {/* Shared Community Hamster Habitat */}
-        {signal.hamsterVisible ? (
-          <div className="mt-14">
-            <HamsterHabitat />
-          </div>
-        ) : null}
       </section>
     </div>
   );

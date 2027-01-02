@@ -4,7 +4,6 @@ import { RotateCcw, Sparkles, Terminal, Trophy, Tv } from 'lucide-react';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { PROJECTS } from '../data/projects';
 import { useDiscovery } from '../components/easter-eggs/DiscoveryProvider';
-import { isSoundEnabled, setSoundEnabled } from '../utils/sound';
 
 interface Spark {
   id: number;
@@ -144,11 +143,10 @@ export function DevRoom() {
 
     if (cmd === 'help') {
       out.push(
-        'Commands: help, status, projects, sparks, broadcast, matrix, sound, wachita, clear'
+        'Commands: help, status, projects, sparks, broadcast, matrix, wachita, clear'
       );
     } else if (cmd === 'status') {
       out.push(`Discoveries unlocked: ${unlockedCount}/${totalCount}`);
-      out.push(`Audio synth: ${isSoundEnabled() ? 'ON' : 'OFF'}`);
       out.push(`Test pattern: ${testBars ? 'ON' : 'OFF'}`);
     } else if (cmd === 'projects') {
       out.push(...PROJECTS.map((p) => `[CH.${p.code}] ${p.name} — ${p.status}`));
@@ -164,10 +162,6 @@ export function DevRoom() {
       setMatrixOn(next);
       document.documentElement.classList.toggle('dev-matrix-mode', next);
       out.push(`Color filter shift: ${next ? 'ENABLED' : 'STANDARD'}.`);
-    } else if (cmd === 'sound') {
-      const next = !isSoundEnabled();
-      setSoundEnabled(next);
-      out.push(`Procedural audio toggled ${next ? 'ON' : 'OFF'}.`);
     } else if (cmd === 'wachita') {
       out.push('Signal hint: Tune the dial inside Project: Wachita to 104.7 MHz.');
     } else if (cmd === 'clear') {
