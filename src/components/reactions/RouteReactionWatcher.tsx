@@ -19,6 +19,12 @@ const ROUTE_REACTIONS: Record<
     sublabel: '3D Project Universe',
     accent: '#38BDF8',
   },
+  '/deep-space': {
+    message: 'UNCHARTED SKY',
+    emojis: ['✦', '🌌', '✨'],
+    sublabel: 'Hidden 3D Celestial Atlas',
+    accent: '#7DD3FC',
+  },
   '/projects': {
     message: 'GOOD CHOICE!',
     emojis: ['❤️', '👏', '💯', '🔥', '✨'],

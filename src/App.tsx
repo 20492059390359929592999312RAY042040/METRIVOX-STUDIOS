@@ -13,6 +13,7 @@ import { SiteLayout } from './components/layout/SiteLayout';
 import { ScrollToTop } from './components/shared/ScrollToTop';
 import { Home } from './pages/Home';
 import { Universe } from './pages/Universe';
+import { DeepSpace } from './pages/DeepSpace';
 import { About } from './pages/About';
 import { Projects } from './pages/Projects';
 import { ProjectDetail } from './pages/ProjectDetail';
@@ -42,6 +43,7 @@ export default function App() {
                         <Route element={<SiteLayout />}>
                           <Route index element={<Home />} />
                           <Route path="universe" element={<Universe />} />
+                          <Route path="deep-space" element={<DeepSpace />} />
                           <Route path="projects" element={<Projects />} />
                           <Route path="projects/:slug" element={<ProjectDetail />} />
                           <Route path="signal" element={<Signal />} />

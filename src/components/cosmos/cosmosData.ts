@@ -1,0 +1,438 @@
+export interface SolarWorldSpec {
+  id: string;
+  name: string;
+  kind: string;
+  summary: string;
+  accent: string;
+  orbitRadius: number;
+  orbitSpeed: number;
+  angle: number;
+  size: number;
+  yOffset: number;
+  axialTilt?: number;
+  spinSpeed?: number;
+  hasMoon?: boolean;
+  moonCount?: number;
+  hasRing?: 'saturn' | 'uranus';
+}
+
+export interface ConstellationSpec {
+  id: string;
+  name: string;
+  latin: string;
+  region: string;
+  summary: string;
+  accent: string;
+  center: [number, number, number];
+  stars: Array<[number, number, number]>;
+  edges: Array<[number, number]>;
+}
+
+/**
+ * Full 9-body solar system with realistic relative visual grouping,
+ * positioning Earth clearly in the opening foreground angle.
+ */
+export const SOLAR_WORLDS: SolarWorldSpec[] = [
+  {
+    id: 'sun',
+    name: 'The Sun',
+    kind: 'G-Type Main Sequence Star',
+    summary: 'Radiant golden anchor at the center of our system, illuminating every world, cloud shell, and ice ring.',
+    accent: '#FACC15',
+    orbitRadius: 0,
+    orbitSpeed: 0,
+    angle: 0,
+    size: 2.05,
+    yOffset: 0,
+    spinSpeed: 0.08,
+  },
+  {
+    id: 'mercury',
+    name: 'Mercury',
+    kind: 'Inner Cratered World',
+    summary: 'A fast, airless silicate world scarred by ancient impact basins right beside the solar corona.',
+    accent: '#CBD5E1',
+    orbitRadius: 3.6,
+    orbitSpeed: 0.32,
+    angle: 2.5,
+    size: 0.32,
+    yOffset: 0.14,
+    spinSpeed: 0.18,
+  },
+  {
+    id: 'venus',
+    name: 'Venus',
+    kind: 'Cloud-Shrouded Terrestrial',
+    summary: 'Wrapped in dense golden-cream sulfuric clouds swirling smoothly beneath a warm amber haze.',
+    accent: '#FDE68A',
+    orbitRadius: 5.2,
+    orbitSpeed: 0.23,
+    angle: -0.9,
+    size: 0.52,
+    yOffset: -0.1,
+    spinSpeed: -0.12,
+  },
+  {
+    id: 'earth',
+    name: 'Earth',
+    kind: 'Blue Marble · Home World',
+    summary: 'Liquid sapphire oceans, sculpted continents, drifting cloud bands, glowing night cities, atmospheric halo, orbiting Moon, and passing station.',
+    accent: '#38BDF8',
+    orbitRadius: 7.4,
+    orbitSpeed: 0.14,
+    angle: 0.92,
+    size: 0.84,
+    yOffset: 0.08,
+    axialTilt: 0.41,
+    spinSpeed: 0.28,
+    hasMoon: true,
+    moonCount: 1,
+  },
+  {
+    id: 'mars',
+    name: 'Mars',
+    kind: 'The Red Planet',
+    summary: 'Iron-oxide desert plains, dark canyon scars, and bright polar ice caps just inside the asteroid belt.',
+    accent: '#F97316',
+    orbitRadius: 9.7,
+    orbitSpeed: 0.11,
+    angle: 1.95,
+    size: 0.54,
+    yOffset: -0.22,
+    axialTilt: 0.43,
+    spinSpeed: 0.25,
+  },
+  {
+    id: 'jupiter',
+    name: 'Jupiter',
+    kind: 'Gas Giant King',
+    summary: 'Banded cream, rust, and ochre cloud belts crowned with the Great Red Spot and orbiting Galilean moons.',
+    accent: '#FDBA74',
+    orbitRadius: 14.8,
+    orbitSpeed: 0.068,
+    angle: -0.28,
+    size: 1.48,
+    yOffset: 0.24,
+    axialTilt: 0.06,
+    spinSpeed: 0.42,
+    moonCount: 3,
+  },
+  {
+    id: 'saturn',
+    name: 'Saturn',
+    kind: 'Ringed Gas Giant',
+    summary: 'Pale gold oblate sphere surrounded by wide translucent ice rings split cleanly by the Cassini Division.',
+    accent: '#F5C469',
+    orbitRadius: 19.6,
+    orbitSpeed: 0.048,
+    angle: 2.35,
+    size: 1.18,
+    yOffset: -0.32,
+    axialTilt: 0.47,
+    spinSpeed: 0.36,
+    hasRing: 'saturn',
+    moonCount: 1,
+  },
+  {
+    id: 'uranus',
+    name: 'Uranus',
+    kind: 'Sideways Ice Giant',
+    summary: 'A serene cyan ice world spinning on its side at 98° with delicate vertical dust rings.',
+    accent: '#67E8F9',
+    orbitRadius: 23.6,
+    orbitSpeed: 0.032,
+    angle: -1.75,
+    size: 0.82,
+    yOffset: 0.48,
+    axialTilt: 1.71,
+    spinSpeed: -0.24,
+    hasRing: 'uranus',
+  },
+  {
+    id: 'neptune',
+    name: 'Neptune',
+    kind: 'Deep Azure Ice Giant',
+    summary: 'Rich cobalt storms and supersonic high-altitude methane streaks guarding the far edge of the system.',
+    accent: '#60A5FA',
+    orbitRadius: 27.2,
+    orbitSpeed: 0.024,
+    angle: 0.55,
+    size: 0.78,
+    yOffset: -0.45,
+    axialTilt: 0.49,
+    spinSpeed: 0.3,
+  },
+];
+
+/**
+ * 20 recognizable 3D constellations arranged evenly across the celestial dome.
+ */
+export const CONSTELLATIONS: ConstellationSpec[] = [
+  {
+    id: 'orion',
+    name: 'Orion',
+    latin: 'The Hunter',
+    region: 'Equatorial',
+    summary: 'An unmistakable hourglass spanning shoulders, knees, and three aligned belt stars.',
+    accent: '#7DD3FC',
+    center: [0, 10, -40],
+    stars: [
+      [-2.6, 4.4, 0.4], [2.8, 4.0, -0.3],
+      [-1.1, 0.2, 0.2], [0.0, 0.0, 0.0], [1.1, -0.2, -0.2],
+      [-2.8, -4.1, 0.3], [2.6, -3.9, -0.4],
+    ],
+    edges: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]],
+  },
+  {
+    id: 'ursa-major',
+    name: 'Ursa Major',
+    latin: 'Big Dipper',
+    region: 'Northern',
+    summary: 'Seven bright guide stars curving from the ladle handle into a familiar northern bowl.',
+    accent: '#BAE6FD',
+    center: [-26, 20, -28],
+    stars: [
+      [-4.8, 2.5, 0.3], [-2.9, 1.6, 0.1], [-1.3, 0.9, 0.0],
+      [0.3, 0.5, -0.1], [0.8, -1.7, -0.2], [3.3, -1.9, 0.2], [3.7, 0.4, 0.3],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]],
+  },
+  {
+    id: 'ursa-minor',
+    name: 'Ursa Minor',
+    latin: 'Little Dipper',
+    region: 'North Pole',
+    summary: 'Anchored by Polaris at the tip of the handle, marking true celestial north.',
+    accent: '#E0F2FE',
+    center: [-8, 34, -18],
+    stars: [
+      [-4.0, 2.1, 0.2], [-2.4, 1.1, 0.0], [-1.0, 0.2, -0.1],
+      [0.5, -0.1, 0.0], [1.3, -1.5, 0.2], [3.0, -1.1, 0.1], [2.4, 0.4, -0.1],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]],
+  },
+  {
+    id: 'cassiopeia',
+    name: 'Cassiopeia',
+    latin: 'The Crowned Queen',
+    region: 'Northern',
+    summary: 'A sharp celestial W perched high on the opposite ridge from the Big Dipper.',
+    accent: '#FDE68A',
+    center: [-28, 24, 20],
+    stars: [
+      [-4.0, 1.8, 0.3], [-2.0, -1.3, 0.0], [0.1, 1.2, -0.2], [2.1, -1.5, 0.1], [4.0, 1.0, 0.2],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4]],
+  },
+  {
+    id: 'crux',
+    name: 'Crux',
+    latin: 'Southern Cross',
+    region: 'Southern',
+    summary: 'Four crisp beacons crossing cleanly above the southern horizon.',
+    accent: '#F8FAFC',
+    center: [0, -24, -32],
+    stars: [[0, 3.6, 0], [0, -3.8, 0.2], [-2.5, 0.6, 0.3], [2.3, 0.2, -0.2]],
+    edges: [[0, 1], [2, 3]],
+  },
+  {
+    id: 'cygnus',
+    name: 'Cygnus',
+    latin: 'Northern Cross',
+    region: 'Milky Way',
+    summary: 'A soaring swan stretching broad wings straight through the glowing Milky Way band.',
+    accent: '#93C5FD',
+    center: [28, 22, -24],
+    stars: [
+      [0, 4.2, 0.1], [0, 1.0, 0.0], [0, -3.6, 0.2], [-4.2, 1.3, 0.3], [4.2, 1.1, -0.3],
+    ],
+    edges: [[0, 1], [1, 2], [3, 1], [1, 4]],
+  },
+  {
+    id: 'lyra',
+    name: 'Lyra',
+    latin: 'The Harp',
+    region: 'Northern',
+    summary: 'Led by Vega, a brilliant blue-white beacon above a tiny diamond frame.',
+    accent: '#A5B4FC',
+    center: [16, 29, 18],
+    stars: [[-1.5, 3.0, 0.2], [-0.6, 1.1, 0.0], [1.3, 0.6, -0.2], [0.7, -1.7, -0.1], [-1.3, -1.3, 0.2]],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]],
+  },
+  {
+    id: 'scorpius',
+    name: 'Scorpius',
+    latin: 'The Scorpion',
+    region: 'Zodiac',
+    summary: 'Hearted by fiery red Antares, sweeping smoothly down into a curled glowing stinger.',
+    accent: '#FCA5A5',
+    center: [34, -8, -18],
+    stars: [
+      [-3.0, 2.8, 0.2], [-1.6, 1.6, 0.0], [-0.2, 0.9, -0.1], [1.2, -0.2, 0.1],
+      [1.8, -1.9, 0.2], [1.2, -3.6, 0.0], [-0.6, -3.9, -0.2], [-1.8, -2.9, 0.1],
+      [-4.2, 3.4, 0.0], [-4.1, 1.8, 0.3],
+    ],
+    edges: [[8, 0], [9, 0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]],
+  },
+  {
+    id: 'leo',
+    name: 'Leo',
+    latin: 'The Lion',
+    region: 'Zodiac',
+    summary: 'Distinguished by the curved Sickle mane and a crisp triangular tail.',
+    accent: '#FDE047',
+    center: [-36, 4, -8],
+    stars: [
+      [-3.2, -0.6, 0.2], [-2.8, 1.6, 0.0], [-1.4, 2.9, -0.2], [-0.2, 2.2, 0.1],
+      [-0.6, 0.4, 0.0], [2.4, 0.2, -0.2], [3.9, -0.9, 0.1], [1.6, -1.8, 0.2],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [4, 5], [5, 6], [6, 7], [7, 0]],
+  },
+  {
+    id: 'taurus',
+    name: 'Taurus',
+    latin: 'The Bull',
+    region: 'Zodiac',
+    summary: 'A bright V-shaped face anchored by amber Aldebaran sweeping out to twin horn tips.',
+    accent: '#FDBA74',
+    center: [22, 6, -34],
+    stars: [
+      [-4.0, 2.8, 0.2], [-1.0, 0.9, 0.0], [0.4, -0.6, -0.1], [1.8, 0.8, 0.1],
+      [4.2, 2.6, -0.2], [-0.8, -2.6, 0.2], [2.6, -2.9, -0.1],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [2, 5], [3, 6]],
+  },
+  {
+    id: 'gemini',
+    name: 'Gemini',
+    latin: 'The Twins',
+    region: 'Zodiac',
+    summary: 'Two tall parallel star lines linked at the crowns by Castor and Pollux.',
+    accent: '#C7D2FE',
+    center: [-16, 10, -37],
+    stars: [
+      [-1.8, 3.6, 0.2], [1.9, 3.4, -0.2], [-2.0, 0.4, 0.1], [1.8, 0.3, -0.1],
+      [-2.3, -3.2, 0.2], [2.2, -3.4, -0.2],
+    ],
+    edges: [[0, 1], [0, 2], [2, 4], [1, 3], [3, 5], [2, 3]],
+  },
+  {
+    id: 'pegasus',
+    name: 'Pegasus',
+    latin: 'Great Square',
+    region: 'Autumn',
+    summary: 'Four crisp corner beacons framing the Great Square with trailing winged legs.',
+    accent: '#E2E8F0',
+    center: [12, 16, 35],
+    stars: [
+      [-2.4, 2.4, 0.0], [2.4, 2.4, 0.1], [2.4, -2.4, -0.1], [-2.4, -2.4, 0.0],
+      [-4.6, 3.8, 0.2], [4.5, -3.2, -0.2],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [2, 5]],
+  },
+  {
+    id: 'andromeda',
+    name: 'Andromeda',
+    latin: 'The Chained Maiden',
+    region: 'Northern',
+    summary: 'Twin gracefully arcing streams reaching outward from the corner of Pegasus.',
+    accent: '#DDD6FE',
+    center: [-6, 20, 36],
+    stars: [
+      [-3.8, -1.6, 0.0], [-1.5, -0.3, 0.1], [1.1, 1.0, -0.1], [3.6, 2.4, 0.2],
+      [-1.2, 1.6, 0.2], [1.4, 2.9, -0.2],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5]],
+  },
+  {
+    id: 'aquila',
+    name: 'Aquila',
+    latin: 'The Eagle',
+    region: 'Milky Way',
+    summary: 'Centered on bright white Altair flanked by a sweeping diamond wingspan.',
+    accent: '#7DD3FC',
+    center: [36, 4, 16],
+    stars: [
+      [0, 3.2, 0.1], [0, 0.6, 0.0], [0, -2.9, -0.1], [-3.4, -0.4, 0.2], [3.5, 0.2, -0.2],
+    ],
+    edges: [[0, 1], [1, 2], [3, 1], [1, 4]],
+  },
+  {
+    id: 'perseus',
+    name: 'Perseus',
+    latin: 'The Hero',
+    region: 'Northern',
+    summary: 'A tall branching spire arched along the bright winter Milky Way.',
+    accent: '#BFDBFE',
+    center: [6, 36, -12],
+    stars: [
+      [0.0, 3.8, 0.1], [-0.8, 1.6, 0.0], [0.4, -0.2, -0.1], [1.8, -2.8, 0.2],
+      [-2.2, 0.4, 0.2], [-3.4, -1.6, 0.0],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [1, 4], [4, 5]],
+  },
+  {
+    id: 'draco',
+    name: 'Draco',
+    latin: 'The Dragon',
+    region: 'North Pole',
+    summary: 'A winding serpentine trail coiling between the two Dippers toward a diamond head.',
+    accent: '#6EE7B7',
+    center: [-34, 16, 4],
+    stars: [
+      [-4.2, 1.8, 0.2], [-2.5, 0.9, 0.0], [-0.8, 2.0, -0.1], [0.9, 0.6, 0.1],
+      [2.2, -1.0, 0.2], [3.8, -0.6, 0.0], [4.4, 0.8, -0.2], [3.0, 1.2, 0.1],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 4]],
+  },
+  {
+    id: 'sagittarius',
+    name: 'Sagittarius',
+    latin: 'The Teapot',
+    region: 'Galactic Core',
+    summary: 'A compact teapot outline sitting directly in front of the dense center of our galaxy.',
+    accent: '#FDE68A',
+    center: [22, -18, 28],
+    stars: [
+      [-2.4, -1.6, 0.0], [0.8, -1.8, 0.1], [2.4, -0.2, 0.0], [0.4, 1.6, -0.1],
+      [-1.8, 1.2, 0.2], [-3.6, 0.2, 0.1], [3.6, 0.8, -0.2],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0], [0, 5], [5, 4], [2, 6], [6, 3]],
+  },
+  {
+    id: 'corona',
+    name: 'Corona Borealis',
+    latin: 'Northern Crown',
+    region: 'Northern',
+    summary: 'A graceful semicircular arc of gems shining cleanly around jewel-like Alphecca.',
+    accent: '#F1F5F9',
+    center: [-18, -14, 32],
+    stars: [
+      [-3.0, 1.6, 0.2], [-2.0, -0.4, 0.0], [-0.4, -1.5, -0.1],
+      [1.4, -1.0, 0.0], [2.8, 0.4, 0.2], [3.2, 2.0, 0.1],
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]],
+  },
+  {
+    id: 'aries',
+    name: 'Aries',
+    latin: 'The Ram',
+    region: 'Zodiac',
+    summary: 'A clean curved triad gleaming quietly across the autumn ecliptic.',
+    accent: '#FCD34D',
+    center: [-34, -10, -18],
+    stars: [[-2.6, 1.0, 0.1], [0.0, 0.4, 0.0], [2.0, -0.8, -0.1], [2.8, -2.0, 0.2]],
+    edges: [[0, 1], [1, 2], [2, 3]],
+  },
+  {
+    id: 'pyxis',
+    name: 'Pyxis',
+    latin: 'The Compass',
+    region: 'Southern',
+    summary: 'A mariner’s diamond pointer drawn along the quiet southern rim.',
+    accent: '#34D399',
+    center: [0, -16, 36],
+    stars: [[0, 3.2, 0.0], [-2.2, -0.5, 0.2], [2.2, -0.5, -0.2], [0, -3.0, 0.1], [0, 0.1, 0.2]],
+    edges: [[0, 1], [1, 3], [3, 2], [2, 0], [0, 4], [4, 3]],
+  },
+];

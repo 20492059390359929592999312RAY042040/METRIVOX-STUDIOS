@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { Clock, ExternalLink, Lightbulb, Mail, Music, Radio, Send } from 'lucide-react';
+import { Clock, ExternalLink, Lightbulb, Mail, Music, Radio, Send, Star } from 'lucide-react';
 import { useSignal } from '../components/signal/SignalContext';
 import { OnDemandCenter } from '../components/signal/OnDemandCenter';
 import { HamsterHabitat } from '../components/hamster/HamsterHabitat';
@@ -152,6 +153,13 @@ export function Signal() {
       >
         <div className="studio-grid-bg pointer-events-none absolute inset-0" />
         <div className="relative mx-auto max-w-[1380px] px-5 pt-16 pb-14 sm:px-8 lg:px-10 lg:pt-24 lg:pb-16">
+          <Link
+            to="/deep-space"
+            className="absolute top-6 right-6 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-white/60 transition-colors hover:text-sky-300"
+          >
+            <Star className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="hidden sm:inline">Star Atlas</span>
+          </Link>
           <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
             <div>
               <p className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-mv-cyan">

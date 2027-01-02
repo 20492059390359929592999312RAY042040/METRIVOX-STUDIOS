@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, User } from 'lucide-react';
+import { ArrowRight, Star, User } from 'lucide-react';
 import { STUDIO_PILLARS } from '../data/values';
 import { PROJECTS } from '../data/projects';
 import { BrandMark } from '../components/shared/BrandMark';
@@ -11,7 +11,14 @@ export function About() {
   return (
     <div className="bg-paper text-ink">
       {/* Editorial Header */}
-      <section className="border-b border-ink-line bg-[#030e2c] text-white">
+      <section className="relative border-b border-ink-line bg-[#030e2c] text-white">
+        <Link
+          to="/deep-space"
+          className="absolute top-5 right-6 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-white/60 transition-colors hover:text-sky-300"
+        >
+          <Star className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">Star Atlas</span>
+        </Link>
         <div className="mx-auto grid max-w-[1380px] grid-cols-1 gap-10 px-5 pt-16 pb-14 sm:px-8 lg:grid-cols-12 lg:items-end lg:px-10 lg:pt-24 lg:pb-16">
           <div className="lg:col-span-8">
             <p className="text-xs font-medium tracking-[0.12em] uppercase text-mv-cyan">

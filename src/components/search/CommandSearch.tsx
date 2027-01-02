@@ -100,6 +100,17 @@ const BULLETIN_ENTRY: SearchEntry = {
   secret: true,
 };
 
+const DEEP_SPACE_ENTRY: SearchEntry = {
+  id: 'secret-deep-space',
+  label: 'Milky Way Star Atlas',
+  subtitle: '3D Earth, full solar system, Milky Way & 20 constellations',
+  category: 'Star Atlas',
+  path: '/deep-space',
+  keywords: 'earth milky way cosmos stars constellation constellations galaxy deep space atlas night sky nebula saturn planets',
+  accent: '#7DD3FC',
+  secret: true,
+};
+
 interface CommandSearchProps {
   open: boolean;
   onClose: () => void;
@@ -129,10 +140,20 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
     normalized.includes('yarn') ||
     normalized.includes('pin');
 
+  const triggersCosmos =
+    normalized.includes('cosmos') ||
+    normalized.includes('constellation') ||
+    normalized.includes('star') ||
+    normalized.includes('galaxy') ||
+    normalized.includes('deep space') ||
+    normalized.includes('night sky') ||
+    normalized.includes('atlas');
+
   const results = useMemo(() => {
     const extras: SearchEntry[] = [];
     if (triggersSecret) extras.push(SECRET_ENTRY);
     if (triggersBulletin) extras.push(BULLETIN_ENTRY);
+    if (triggersCosmos) extras.push(DEEP_SPACE_ENTRY);
     const list = extras.length ? [...extras, ...BASE_ENTRIES] : BASE_ENTRIES;
     if (!normalized) return BASE_ENTRIES.slice(0, 7);
     return list.filter(
@@ -141,7 +162,7 @@ export function CommandSearch({ open, onClose }: CommandSearchProps) {
         item.subtitle.toLowerCase().includes(normalized) ||
         item.keywords.includes(normalized)
     );
-  }, [normalized, triggersSecret, triggersBulletin]);
+  }, [normalized, triggersSecret, triggersBulletin, triggersCosmos]);
 
   useEffect(() => {
     if (open) {

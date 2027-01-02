@@ -11,6 +11,7 @@ import {
   Pin,
   Radio,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import type { RgbPresetDoc } from '../../lib/studioDefaults';
 
@@ -317,6 +318,20 @@ export function OnDemandCenter({
               <p className="anton-display mt-1 text-2xl text-white">BULLETIN BOARD</p>
             </div>
             <ArrowUpRight className="h-5 w-5 text-fg-muted" />
+          </Link>
+
+          <Link
+            to="/deep-space"
+            className="flex items-center justify-between border border-sky-400/40 bg-[#06184c] p-5 transition-colors hover:border-sky-300 sm:col-span-2"
+          >
+            <div>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase text-sky-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                Earth · Milky Way · 20 Constellations
+              </span>
+              <p className="anton-display mt-1 text-2xl text-white">CELESTIAL STAR ATLAS</p>
+            </div>
+            <ArrowUpRight className="h-5 w-5 text-sky-300" />
           </Link>
         </div>
       ) : null}

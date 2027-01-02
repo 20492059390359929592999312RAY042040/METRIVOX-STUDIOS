@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Lock, Pin } from 'lucide-react';
+import { ArrowUpRight, Lock, Pin, Star } from 'lucide-react';
 import { BrandMark } from '../shared/BrandMark';
 import { PROJECTS } from '../../data/projects';
 import { STUDIO_CONFIG } from '../../config/studio';
@@ -158,8 +158,17 @@ export function SiteFooter() {
         </button>
 
         <div className="mt-6 flex flex-col gap-3 border-t border-line pt-5 font-mono text-[11px] text-fg-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>
-            &copy; <span className="tabular-nums">{year}</span> {STUDIO_CONFIG.name}.
+          <p className="inline-flex items-center gap-4">
+            <span>
+              &copy; <span className="tabular-nums">{year}</span> {STUDIO_CONFIG.name}.
+            </span>
+            <Link
+              to="/deep-space"
+              className="inline-flex items-center gap-1.5 text-fg-subtle/75 transition-colors hover:text-sky-300"
+            >
+              <Star className="h-3 w-3" aria-hidden="true" />
+              <span>Star Atlas</span>
+            </Link>
           </p>
           <div className="flex items-center gap-5">
             <Link

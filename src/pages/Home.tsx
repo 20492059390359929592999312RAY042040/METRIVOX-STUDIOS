@@ -419,13 +419,21 @@ export function Home() {
               STEP INTO THE UNIVERSE
             </h2>
           </div>
-          <Link
-            to="/universe"
-            className="inline-flex h-12 shrink-0 items-center gap-2 bg-white px-7 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#030e2c] transition-colors hover:bg-mv-cyan"
-          >
-            <span>Launch 3D View</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/universe"
+              className="inline-flex h-12 shrink-0 items-center gap-2 bg-white px-7 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-[#030e2c] transition-colors hover:bg-mv-cyan"
+            >
+              <span>Launch 3D View</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              to="/deep-space"
+              className="inline-flex h-12 shrink-0 items-center gap-2 border border-white/45 bg-transparent px-6 font-mono text-xs font-semibold uppercase tracking-[0.1em] text-white transition-colors hover:border-sky-300 hover:text-sky-200"
+            >
+              <span>Star Atlas &amp; Milky Way</span>
+            </Link>
+          </div>
         </div>
       </section>
     </div>

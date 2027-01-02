@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { RotateCcw, Sparkles, Terminal, Trophy, Tv } from 'lucide-react';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { PROJECTS } from '../data/projects';
@@ -28,6 +28,7 @@ const COLOR_BARS = [
 ];
 
 export function DevRoom() {
+  const navigate = useNavigate();
   const { unlocked, unlockedCount, totalCount, unlock, resetDiscoveries } = useDiscovery();
 
   const [lines, setLines] = useState<string[]>([
@@ -164,6 +165,9 @@ export function DevRoom() {
       out.push(`Color filter shift: ${next ? 'ENABLED' : 'STANDARD'}.`);
     } else if (cmd === 'wachita') {
       out.push('Signal hint: Tune the dial inside Project: Wachita to 104.7 MHz.');
+    } else if (cmd === 'cosmos' || cmd === 'sky' || cmd === 'stars') {
+      out.push('Coordinates locked. Opening Uncharted Atlas...');
+      window.setTimeout(() => navigate('/deep-space'), 350);
     } else if (cmd === 'clear') {
       setLines(['Console cleared. Type "help" anytime.']);
       return;

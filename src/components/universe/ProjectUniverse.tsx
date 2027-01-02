@@ -12,15 +12,19 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { PROJECTS } from '../../data/projects';
 import type { ProjectId, ProjectRecord } from '../../types/studio';
 import {
   buildMetrivoxCore,
   buildMysteryPlanet,
+  buildPartnerSculpture,
   buildProjectSculpture,
+  EDUCATION_NODES,
   MYSTERY_PLANETS,
   type MysteryPlanetSpec,
+  type PartnerNodeSpec,
   type SculptureHandle,
 } from './universeSculptures';
 import { UniverseFallback } from './UniverseFallback';
@@ -68,8 +72,10 @@ export default function ProjectUniverse({
   const [webglFailed, setWebglFailed] = useState(false);
   const [selected, setSelected] = useState<ProjectRecord | null>(null);
   const [selectedMystery, setSelectedMystery] = useState<MysteryPlanetSpec | null>(null);
+  const [selectedPartner, setSelectedPartner] = useState<PartnerNodeSpec | null>(null);
   const [hovered, setHovered] = useState<ProjectRecord | null>(null);
   const [hoveredMystery, setHoveredMystery] = useState<MysteryPlanetSpec | null>(null);
+  const [hoveredPartner, setHoveredPartner] = useState<PartnerNodeSpec | null>(null);
   const [autoOrbit, setAutoOrbit] = useState(true);
   const [hudHidden, setHudHidden] = useState(false);
 
@@ -96,8 +102,34 @@ export default function ProjectUniverse({
     unlockRef.current = unlock;
   }, [unlock]);
 
+  const selectedPartnerRef = useRef<string | null>(null);
+  const hoveredPartnerRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    selectedPartnerRef.current = selectedPartner?.id ?? null;
+  }, [selectedPartner]);
+
+  useEffect(() => {
+    hoveredPartnerRef.current = hoveredPartner?.id ?? null;
+  }, [hoveredPartner]);
+
+  function focusPartner(partner: PartnerNodeSpec) {
+    setSelected(null);
+    setSelectedMystery(null);
+    setSelectedPartner(partner);
+    setAutoOrbit(false);
+    const nodePos = new THREE.Vector3(...partner.position);
+    _dirVec.copy(nodePos).normalize();
+    if (_dirVec.lengthSq() < 0.01) _dirVec.set(0, 0, -1);
+    cameraGoalRef.current = {
+      pos: nodePos.clone().addScaledVector(_dirVec, 3.6).add(new THREE.Vector3(0, 0.95, 0)),
+      target: nodePos,
+    };
+  }
+
   function focusProject(project: ProjectRecord | null) {
     setSelectedMystery(null);
+    setSelectedPartner(null);
     if (!project) {
       setSelected(null);
       cameraGoalRef.current = {
@@ -234,20 +266,22 @@ export default function ProjectUniverse({
     coreLight.position.set(0, 0, 0);
     scene.add(coreLight);
 
-    // Architectural Polar Horizon Rings
-    const gridRingMat = new THREE.LineBasicMaterial({
-      color: 0x2563eb,
-      transparent: true,
-      opacity: 0.16,
-    });
-    [3.8, 5.5, 7.6].forEach((radius) => {
+    // Organized 3-Tier Orbital Guide Rings:
+    // Tier 1 (r=3.8): Studio Core  |  Tier 2 (r=5.4): Education Orbit  |  Tier 3 (r=7.8): Dark Sector
+    const orbitTiers: Array<{ radius: number; color: number; opacity: number; y: number }> = [
+      { radius: 3.8, color: 0x3b82f6, opacity: 0.26, y: -1.65 },
+      { radius: 5.4, color: 0x34d399, opacity: 0.24, y: -1.65 },
+      { radius: 7.8, color: 0x6366f1, opacity: 0.2, y: -1.65 },
+    ];
+    orbitTiers.forEach(({ radius, color, opacity, y }) => {
       const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 72; i += 1) {
-        const a = (i / 72) * Math.PI * 2;
-        pts.push(new THREE.Vector3(Math.cos(a) * radius, -1.65, Math.sin(a) * radius));
+      for (let i = 0; i <= 96; i += 1) {
+        const a = (i / 96) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * radius, y, Math.sin(a) * radius));
       }
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      scene.add(new THREE.Line(geo, gridRingMat));
+      const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+      scene.add(new THREE.Line(geo, mat));
     });
 
     // Starfield dust points
@@ -344,6 +378,75 @@ export default function ProjectUniverse({
       );
     });
 
+    // Education Orbit Ring — AgroPulse Edu & SkyFall Education
+    const partnerHandles = new Map<string, SculptureHandle>();
+    const partnerThreads = new Map<string, THREE.MeshBasicMaterial>();
+    const partnerPulses: Array<{
+      id: string;
+      curve: THREE.CatmullRomCurve3;
+      mesh: THREE.Mesh;
+      offset: number;
+      speed: number;
+    }> = [];
+
+    EDUCATION_NODES.forEach((spec, idx) => {
+      const pHandle = buildPartnerSculpture(spec);
+      pHandle.group.position.set(...spec.position);
+      scene.add(pHandle.group);
+      hitMeshes.push(pHandle.hitMesh);
+      partnerHandles.set(spec.id, pHandle);
+
+      const pCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(
+          spec.position[0] * 0.5,
+          spec.position[1] * 0.5 + (idx % 2 === 0 ? 0.65 : 0.8),
+          spec.position[2] * 0.5,
+        ),
+        new THREE.Vector3(...spec.position),
+      ]);
+      const pThreadMat = new THREE.MeshBasicMaterial({
+        color: new THREE.Color(spec.accent),
+        transparent: true,
+        opacity: 0.4,
+      });
+      partnerThreads.set(spec.id, pThreadMat);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(pCurve, 36, 0.018, 6, false), pThreadMat));
+
+      const pPulse = new THREE.Mesh(
+        new THREE.SphereGeometry(0.065, 10, 10),
+        new THREE.MeshBasicMaterial({ color: new THREE.Color(spec.accent) }),
+      );
+      scene.add(pPulse);
+      partnerPulses.push({
+        id: spec.id,
+        curve: pCurve,
+        mesh: pPulse,
+        offset: 0.25 + idx * 0.4,
+        speed: 0.26 + idx * 0.04,
+      });
+    });
+
+    // Subtle bridge arc connecting AgroPulse Edu & SkyFall Education in the Education Orbit
+    if (EDUCATION_NODES.length >= 2) {
+      const [a, b] = EDUCATION_NODES;
+      const eduArc = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(...a.position),
+        new THREE.Vector3(
+          (a.position[0] + b.position[0]) * 0.5,
+          Math.max(a.position[1], b.position[1]) + 0.55,
+          Math.min(a.position[2], b.position[2]) - 1.15,
+        ),
+        new THREE.Vector3(...b.position),
+      ]);
+      scene.add(
+        new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints(eduArc.getPoints(36)),
+          new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 }),
+        ),
+      );
+    }
+
     // 5 Dark '?' Mystery Planets in the outer ring
     const mysteryHandles: Array<{ spec: MysteryPlanetSpec; handle: SculptureHandle }> = [];
     MYSTERY_PLANETS.forEach((spec) => {
@@ -379,17 +482,26 @@ export default function ProjectUniverse({
       const hits = _raycaster.intersectObjects(hitMeshes, false);
 
       if (hits.length > 0) {
+        const partnerId = hits[0].object.userData.partnerId as string | undefined;
         const mysteryId = hits[0].object.userData.mysteryId as string | undefined;
-        if (mysteryId) {
+        if (partnerId) {
+          const p = EDUCATION_NODES.find((node) => node.id === partnerId) ?? null;
+          renderer.domElement.style.cursor = 'pointer';
+          setHovered(null);
+          setHoveredMystery(null);
+          setHoveredPartner(p);
+        } else if (mysteryId) {
           const m = MYSTERY_PLANETS.find((p) => p.id === mysteryId) ?? null;
           renderer.domElement.style.cursor = 'pointer';
           setHovered(null);
+          setHoveredPartner(null);
           setHoveredMystery(m);
         } else {
           const slug = hits[0].object.userData.projectSlug as ProjectId;
           const proj = PROJECTS.find((p) => p.slug === slug) ?? null;
           renderer.domElement.style.cursor = 'pointer';
           setHoveredMystery(null);
+          setHoveredPartner(null);
           if (hoveredRef.current !== slug) {
             setHovered(proj);
           }
@@ -397,6 +509,7 @@ export default function ProjectUniverse({
       } else {
         renderer.domElement.style.cursor = 'grab';
         setHoveredMystery(null);
+        setHoveredPartner(null);
         if (hoveredRef.current !== null) {
           setHovered(null);
         }
@@ -416,11 +529,16 @@ export default function ProjectUniverse({
       _raycaster.setFromCamera(_pointer, camera);
       const hits = _raycaster.intersectObjects(hitMeshes, false);
       if (hits.length > 0) {
+        const partnerId = hits[0].object.userData.partnerId as string | undefined;
         const mysteryId = hits[0].object.userData.mysteryId as string | undefined;
-        if (mysteryId) {
+        if (partnerId) {
+          const p = EDUCATION_NODES.find((node) => node.id === partnerId);
+          if (p) focusPartner(p);
+        } else if (mysteryId) {
           const spec = MYSTERY_PLANETS.find((p) => p.id === mysteryId);
           if (spec) {
             setSelected(null);
+            setSelectedPartner(null);
             setSelectedMystery(spec);
             setAutoOrbit(false);
             const nodePos = new THREE.Vector3(...spec.position);
@@ -578,6 +696,40 @@ export default function ProjectUniverse({
         }
       });
 
+      // Animate Education Orbit sculptures & energy pulses
+      EDUCATION_NODES.forEach((spec, idx) => {
+        const pHandle = partnerHandles.get(spec.id);
+        if (!pHandle) return;
+        const isPFocused = selectedPartnerRef.current === spec.id;
+        const isPHovered = hoveredPartnerRef.current === spec.id;
+        pHandle.group.position.y = spec.position[1] + Math.sin(elapsed * 0.82 + idx * 1.6) * 0.14;
+        if (pHandle.spinTarget) {
+          pHandle.spinTarget.rotation.y += delta * (isPFocused || isPHovered ? 0.85 : 0.3);
+        }
+        if (pHandle.halo) {
+          pHandle.halo.rotation.y += delta * (idx % 2 === 0 ? 0.52 : -0.46);
+        }
+        if (pHandle.beacon) {
+          const glow = 0.5 + 0.5 * Math.sin(elapsed * 2.8 + idx);
+          (pHandle.beacon.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.68 + glow * 0.85;
+        }
+        const pScale = THREE.MathUtils.damp(
+          pHandle.group.scale.x,
+          isPFocused ? 1.24 : isPHovered ? 1.14 : 1.0,
+          6,
+          delta,
+        );
+        pHandle.group.scale.setScalar(pScale);
+        const tMat = partnerThreads.get(spec.id);
+        if (tMat) tMat.opacity = isPFocused ? 0.92 : isPHovered ? 0.74 : 0.38;
+      });
+      partnerPulses.forEach((pulse) => {
+        pulse.curve.getPointAt((elapsed * pulse.speed + pulse.offset) % 1, pulse.mesh.position);
+        const active =
+          selectedPartnerRef.current === pulse.id || hoveredPartnerRef.current === pulse.id;
+        pulse.mesh.scale.setScalar(active ? 1.55 : 0.95);
+      });
+
       // Gently drift & spin the 5 dark '?' mystery planets
       mysteryHandles.forEach(({ spec, handle }, idx) => {
         handle.group.position.y = spec.position[1] + Math.sin(elapsed * 0.55 + idx * 1.9) * 0.2;
@@ -676,10 +828,72 @@ export default function ProjectUniverse({
           </div>
           <p className="mt-0.5 text-[11px] text-fg-muted">{hovered.category}</p>
         </div>
+      ) : hoveredPartner ? (
+        <div
+          className={`pointer-events-none absolute top-4 right-4 z-10 border px-3.5 py-2 sm:top-5 sm:right-5 ${
+            hoveredPartner.id === 'skyfall-edu'
+              ? 'border-sky-400/60 bg-[#051226]/95'
+              : 'border-emerald-400/60 bg-[#051a12]/95'
+          }`}
+        >
+          <div className="flex items-center gap-2">
+            <span
+              className="h-2 w-2"
+              style={{ backgroundColor: hoveredPartner.accent }}
+              aria-hidden="true"
+            />
+            <span className="font-display text-xs font-bold text-white">{hoveredPartner.name}</span>
+          </div>
+          <p
+            className={`mt-0.5 text-[11px] ${
+              hoveredPartner.id === 'skyfall-edu' ? 'text-sky-200' : 'text-emerald-200'
+            }`}
+          >
+            {hoveredPartner.category}
+          </p>
+        </div>
       ) : hoveredMystery ? (
         <div className="pointer-events-none absolute top-4 right-4 z-10 border border-indigo-400/50 bg-[#050814]/95 px-3.5 py-2 sm:top-5 sm:right-5">
           <span className="font-mono text-xs font-bold text-slate-200">{hoveredMystery.label}</span>
           <p className="mt-0.5 font-mono text-[10px] uppercase text-indigo-300">Unannounced</p>
+        </div>
+      ) : null}
+
+      {/* Education Orbit Quick Panel */}
+      {selectedPartner && !hudHidden && !heroBackdrop ? (
+        <div
+          className={`absolute right-4 bottom-24 left-4 z-20 mx-auto max-w-sm border p-5 shadow-2xl sm:right-5 sm:left-auto sm:mx-0 ${
+            selectedPartner.id === 'skyfall-edu'
+              ? 'border-sky-400/60 bg-[#051226]/95'
+              : 'border-emerald-400/60 bg-[#061c14]/95'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span
+              className={`font-mono text-[10px] tracking-[0.12em] uppercase ${
+                selectedPartner.id === 'skyfall-edu' ? 'text-sky-300' : 'text-emerald-300'
+              }`}
+            >
+              {selectedPartner.category}
+            </span>
+            <button
+              type="button"
+              onClick={() => focusProject(null)}
+              className="cursor-pointer font-mono text-[10px] text-fg-muted hover:text-white"
+            >
+              Close
+            </button>
+          </div>
+          <h3 className="anton-display mt-2 text-3xl" style={{ color: selectedPartner.accent }}>
+            {selectedPartner.name}
+          </h3>
+          <p
+            className={`mt-2 text-xs leading-relaxed ${
+              selectedPartner.id === 'skyfall-edu' ? 'text-sky-100/90' : 'text-emerald-100/90'
+            }`}
+          >
+            {selectedPartner.description}
+          </p>
         </div>
       ) : null}
 
@@ -703,6 +917,15 @@ export default function ProjectUniverse({
             Something dark sits in the outer orbit. Nothing confirmed yet — check back as
             Metrivox Studios grows.
           </p>
+          <div className="mt-4 border-t border-indigo-400/20 pt-3">
+            <Link
+              to="/deep-space"
+              className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.12em] text-indigo-300/90 uppercase transition-colors hover:text-white"
+            >
+              <span>Uncharted Sky</span>
+              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       ) : null}
 
@@ -778,7 +1001,10 @@ export default function ProjectUniverse({
         </button>
 
         {!hudHidden ? (
-          <div className="pointer-events-auto flex max-w-[min(940px,95vw)] flex-wrap items-center justify-center gap-1.5 border border-line-hi bg-[#041856]/95 p-1.5 shadow-2xl chamfer-sm">
+          <div className="pointer-events-auto flex max-w-[min(1040px,96vw)] flex-wrap items-center justify-center gap-1.5 border border-line-hi bg-[#041856]/95 p-1.5 shadow-2xl chamfer-sm">
+            <span className="hidden pl-2 pr-1 font-mono text-[9px] tracking-[0.12em] text-fg-subtle uppercase md:inline-block">
+              Studio
+            </span>
             {PROJECTS.map((project) => {
               const active = selected?.slug === project.slug;
               return (
@@ -798,6 +1024,33 @@ export default function ProjectUniverse({
                     aria-hidden="true"
                   />
                   <span>{project.name}</span>
+                </button>
+              );
+            })}
+
+            <span className="mx-1 hidden h-4 w-px bg-line sm:inline-block" aria-hidden="true" />
+            <span className="hidden pr-1 font-mono text-[9px] tracking-[0.12em] text-emerald-300/80 uppercase md:inline-block">
+              Education
+            </span>
+            {EDUCATION_NODES.map((node) => {
+              const active = selectedPartner?.id === node.id;
+              return (
+                <button
+                  key={node.id}
+                  type="button"
+                  onClick={() => focusPartner(node)}
+                  className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 border px-2.5 font-display text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                    active
+                      ? 'border-white bg-white text-void'
+                      : 'border-transparent text-fg-muted hover:border-sky-400/60 hover:text-white'
+                  }`}
+                >
+                  <span
+                    className="h-1.5 w-1.5 shrink-0"
+                    style={{ backgroundColor: active ? '#05070C' : node.accent }}
+                    aria-hidden="true"
+                  />
+                  <span>{node.name}</span>
                 </button>
               );
             })}
@@ -836,6 +1089,14 @@ export default function ProjectUniverse({
                 <span>List</span>
               </button>
             ) : null}
+
+            <Link
+              to="/deep-space"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 border border-sky-400/50 bg-sky-500/10 px-2.5 font-mono text-[10px] tracking-[0.06em] text-sky-200 uppercase transition-colors hover:border-sky-300 hover:bg-sky-400 hover:text-[#02081a]"
+            >
+              <Sparkles className="h-3 w-3" aria-hidden="true" />
+              <span>Star Atlas</span>
+            </Link>
           </div>
         ) : null}
       </div>

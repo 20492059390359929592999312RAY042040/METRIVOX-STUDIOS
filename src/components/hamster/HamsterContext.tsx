@@ -227,11 +227,31 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Spontaneous organic Escape Event every ~55–110 seconds!
+  // Rare spontaneous Escape Event (every ~8–15 minutes, persisted per session so reloads don't spam escapes)
   useEffect(() => {
     if (escaped) return;
-    const waitMs = 55000 + Math.floor(Math.random() * 55000);
+    const ESCAPE_KEY = 'metrivox_hammy_next_escape_v1';
+    const minGap = 8 * 60_000;
+    const maxExtra = 7 * 60_000;
+    let nextAt = Date.now() + minGap + Math.floor(Math.random() * maxExtra);
+    try {
+      const stored = Number(sessionStorage.getItem(ESCAPE_KEY));
+      if (Number.isFinite(stored) && stored > Date.now() + 30_000) {
+        nextAt = stored;
+      } else {
+        sessionStorage.setItem(ESCAPE_KEY, String(nextAt));
+      }
+    } catch {
+      // ignore storage errors
+    }
+
+    const waitMs = Math.max(30_000, nextAt - Date.now());
     escapeTimerRef.current = window.setTimeout(() => {
+      try {
+        sessionStorage.removeItem(ESCAPE_KEY);
+      } catch {
+        // ignore
+      }
       setEscapeMode(Math.random() < 0.55 ? 'bottom-run' : 'left-corner');
       setEscaped(true);
     }, waitMs);
@@ -248,6 +268,11 @@ export function HamsterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const triggerEscape = useCallback(() => {
+    try {
+      sessionStorage.removeItem('metrivox_hammy_next_escape_v1');
+    } catch {
+      // ignore
+    }
     setEscapeMode(Math.random() < 0.5 ? 'bottom-run' : 'left-corner');
     setEscaped(true);
     flashFeedback('Oops—Hammy slipped past the latch!');

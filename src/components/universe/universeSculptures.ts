@@ -412,11 +412,11 @@ export interface MysteryPlanetSpec {
 }
 
 export const MYSTERY_PLANETS: MysteryPlanetSpec[] = [
-  { id: 'mystery-1', label: 'Sector I — ???', position: [5.9, 1.35, -3.2], radius: 0.62, ringTilt: 0.48 },
-  { id: 'mystery-2', label: 'Sector II — ???', position: [-6.1, -0.85, -2.6], radius: 0.72, ringTilt: -0.35 },
-  { id: 'mystery-3', label: 'Sector III — ???', position: [0.4, 2.25, -6.2], radius: 0.56, ringTilt: 0.62 },
-  { id: 'mystery-4', label: 'Sector IV — ???', position: [-4.8, 1.55, 4.9], radius: 0.64, ringTilt: -0.52 },
-  { id: 'mystery-5', label: 'Sector V — ???', position: [5.6, -1.25, 4.3], radius: 0.58, ringTilt: 0.3 },
+  { id: 'mystery-1', label: 'Sector I — ???', position: [0, 1.4, 7.8], radius: 0.62, ringTilt: 0.42 },
+  { id: 'mystery-2', label: 'Sector II — ???', position: [7.4, -0.6, 2.4], radius: 0.68, ringTilt: -0.35 },
+  { id: 'mystery-3', label: 'Sector III — ???', position: [4.6, 1.9, -6.3], radius: 0.58, ringTilt: 0.58 },
+  { id: 'mystery-4', label: 'Sector IV — ???', position: [-4.6, -1.0, -6.3], radius: 0.64, ringTilt: -0.48 },
+  { id: 'mystery-5', label: 'Sector V — ???', position: [-7.4, 1.2, 2.4], radius: 0.6, ringTilt: 0.32 },
 ];
 
 function createQuestionSprite(): THREE.Sprite {
@@ -499,4 +499,267 @@ export function buildMysteryPlanet(spec: MysteryPlanetSpec): SculptureHandle {
     halo: ring,
   };
 }
+
+export interface PartnerNodeSpec {
+  id: 'agropulse-edu' | 'skyfall-edu';
+  name: string;
+  category: string;
+  description: string;
+  accent: string;
+  position: [number, number, number];
+}
+
+// Organized Education Orbit Ring (radius ~5.4, symmetric opposite flanks behind main projects)
+export const EDUCATION_NODES: PartnerNodeSpec[] = [
+  {
+    id: 'agropulse-edu',
+    name: 'AgroPulse Edu',
+    category: 'Education Orbit · Agriculture',
+    description: 'An educational foundation for agriculture.',
+    accent: '#4ADE80',
+    position: [3.4, 0.85, -4.2],
+  },
+  {
+    id: 'skyfall-edu',
+    name: 'SkyFall Education',
+    category: 'Education Orbit · Learning',
+    description: 'Part of the Metrivox Education Orbit alongside AgroPulse Edu.',
+    accent: '#60A5FA',
+    position: [-3.4, 1.05, -4.2],
+  },
+];
+
+export function buildPartnerSculpture(spec: PartnerNodeSpec): SculptureHandle {
+  if (spec.id === 'skyfall-edu') return buildSkyFallSculpture(spec);
+  return buildAgroPulseSculpture(spec);
+}
+
+/**
+ * Custom PBR 3D sculpture for AgroPulse Edu:
+ * tiered earth & terraced farmland plinth, glowing emerald botanical sprout,
+ * harvest-gold orbital ring, and orbiting seed satellite.
+ */
+function buildAgroPulseSculpture(spec: PartnerNodeSpec): SculptureHandle {
+  const group = new THREE.Group();
+  const emissiveMaterials: THREE.MeshStandardMaterial[] = [];
+
+  const soilMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2a1e,
+    roughness: 0.88,
+    metalness: 0.08,
+  });
+
+  const terraceMat = new THREE.MeshStandardMaterial({
+    color: 0x1e6b3a,
+    emissive: 0x14532d,
+    emissiveIntensity: 0.35,
+    roughness: 0.65,
+    metalness: 0.12,
+  });
+  emissiveMaterials.push(terraceMat);
+
+  const leafMat = new THREE.MeshStandardMaterial({
+    color: 0x4ade80,
+    emissive: 0x22c55e,
+    emissiveIntensity: 0.65,
+    roughness: 0.32,
+    metalness: 0.18,
+  });
+  emissiveMaterials.push(leafMat);
+
+  const harvestGoldMat = new THREE.MeshStandardMaterial({
+    color: 0xfacc15,
+    emissive: 0xeab308,
+    emissiveIntensity: 0.72,
+    roughness: 0.28,
+    metalness: 0.62,
+  });
+  emissiveMaterials.push(harvestGoldMat);
+
+  const spinGroup = new THREE.Group();
+
+  const baseSoil = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.82, 0.2, 24), soilMat);
+  baseSoil.position.y = -0.36;
+  spinGroup.add(baseSoil);
+
+  const fieldLower = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.12, 24), terraceMat);
+  fieldLower.position.y = -0.2;
+  spinGroup.add(fieldLower);
+
+  const fieldUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.12, 24), terraceMat);
+  fieldUpper.position.y = -0.08;
+  spinGroup.add(fieldUpper);
+
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.78, 12), leafMat);
+  stem.position.y = 0.34;
+  spinGroup.add(stem);
+
+  const leafGeo = new THREE.SphereGeometry(0.26, 16, 12);
+  leafGeo.scale(1.45, 0.24, 0.68);
+
+  const leftLeaf = new THREE.Mesh(leafGeo, leafMat);
+  leftLeaf.position.set(-0.26, 0.52, 0);
+  leftLeaf.rotation.z = 0.48;
+  leftLeaf.rotation.y = 0.18;
+  spinGroup.add(leftLeaf);
+
+  const rightLeaf = new THREE.Mesh(leafGeo, leafMat);
+  rightLeaf.position.set(0.26, 0.62, 0);
+  rightLeaf.rotation.z = -0.44;
+  rightLeaf.rotation.y = -0.18;
+  spinGroup.add(rightLeaf);
+
+  const beaconMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 1), harvestGoldMat);
+  beaconMesh.position.y = 0.9;
+  spinGroup.add(beaconMesh);
+
+  group.add(spinGroup);
+
+  const haloGroup = new THREE.Group();
+  const haloRing = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.022, 12, 56), harvestGoldMat);
+  haloRing.rotation.x = Math.PI * 0.42;
+  haloRing.rotation.y = 0.22;
+  haloGroup.add(haloRing);
+
+  const seedSat = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), leafMat);
+  seedSat.position.set(0.96, 0.18, 0.12);
+  haloGroup.add(seedSat);
+  group.add(haloGroup);
+
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.22, 16, 16),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitMesh.userData.partnerId = spec.id;
+  hitMesh.layers.set(1);
+  group.add(hitMesh);
+
+  return {
+    group,
+    hitMesh,
+    emissiveMaterials,
+    spinTarget: spinGroup,
+    beacon: beaconMesh,
+    halo: haloGroup,
+  };
+}
+
+/**
+ * Custom PBR 3D sculpture for SkyFall Education:
+ * floating celestial observatory dome, tilted brushed-silver sky ring,
+ * falling-star beacon spire, drifting cloud band, and orbiting star node.
+ */
+function buildSkyFallSculpture(spec: PartnerNodeSpec): SculptureHandle {
+  const group = new THREE.Group();
+  const emissiveMaterials: THREE.MeshStandardMaterial[] = [];
+
+  const skyMat = new THREE.MeshStandardMaterial({
+    color: 0x60a5fa,
+    emissive: 0x2563eb,
+    emissiveIntensity: 0.65,
+    roughness: 0.26,
+    metalness: 0.35,
+  });
+  emissiveMaterials.push(skyMat);
+
+  const silverMat = new THREE.MeshStandardMaterial({
+    color: 0xe2e8f0,
+    roughness: 0.22,
+    metalness: 0.85,
+  });
+
+  const slateMat = new THREE.MeshStandardMaterial({
+    color: 0x172554,
+    roughness: 0.52,
+    metalness: 0.55,
+  });
+
+  const starGlowMat = new THREE.MeshStandardMaterial({
+    color: 0xf8fafc,
+    emissive: 0x7dd3fc,
+    emissiveIntensity: 1.4,
+    roughness: 0.18,
+    metalness: 0.15,
+  });
+  emissiveMaterials.push(starGlowMat);
+
+  const spinGroup = new THREE.Group();
+
+  // Floating beveled sky-island pedestal
+  const islandBase = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.22, 0.42, 8), slateMat);
+  islandBase.position.y = -0.36;
+  spinGroup.add(islandBase);
+
+  // Soft glowing cloud band ring
+  const cloudRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.64, 0.075, 12, 32),
+    new THREE.MeshStandardMaterial({
+      color: 0xebf5ff,
+      emissive: 0x38bdf8,
+      emissiveIntensity: 0.25,
+      roughness: 0.78,
+      metalness: 0.05,
+    }),
+  );
+  cloudRing.rotation.x = Math.PI / 2;
+  cloudRing.position.y = -0.14;
+  spinGroup.add(cloudRing);
+
+  // Celestial observatory dome
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(0.42, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+    skyMat,
+  );
+  dome.position.y = -0.1;
+  spinGroup.add(dome);
+
+  // Slanted silver telescope barrel pointing skyward
+  const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.085, 0.68, 12), silverMat);
+  scope.position.set(0.22, 0.36, 0.08);
+  scope.rotation.z = -0.52;
+  scope.rotation.x = 0.2;
+  spinGroup.add(scope);
+
+  // Shooting-star spire & glowing comet tip above
+  const spire = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), starGlowMat);
+  spire.position.set(0.38, 0.76, 0.14);
+  spinGroup.add(spire);
+
+  group.add(spinGroup);
+
+  // Tilted double comet orbital rings + star satellite
+  const haloGroup = new THREE.Group();
+  const outerRing = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.022, 12, 56), skyMat);
+  outerRing.rotation.x = Math.PI * 0.38;
+  outerRing.rotation.y = -0.36;
+  haloGroup.add(outerRing);
+
+  const innerArc = new THREE.Mesh(new THREE.TorusGeometry(0.84, 0.014, 10, 48), silverMat);
+  innerArc.rotation.x = -Math.PI * 0.32;
+  innerArc.rotation.z = 0.28;
+  haloGroup.add(innerArc);
+
+  const cometSat = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), starGlowMat);
+  cometSat.position.set(-0.96, 0.24, 0.14);
+  haloGroup.add(cometSat);
+  group.add(haloGroup);
+
+  const hitMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(1.22, 16, 16),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  );
+  hitMesh.userData.partnerId = spec.id;
+  hitMesh.layers.set(1);
+  group.add(hitMesh);
+
+  return {
+    group,
+    hitMesh,
+    emissiveMaterials,
+    spinTarget: spinGroup,
+    beacon: spire,
+    halo: haloGroup,
+  };
+}
+
 
